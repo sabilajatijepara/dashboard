@@ -15,3 +15,9 @@ export const useFirebaseDb = () => {
     return getFirestore(app);
   };
 };
+
+export const useFirebaseAppCheck = () => {
+  const appCheck = useNuxtApp().$appCheck;
+
+  return async () => appCheck;
+};

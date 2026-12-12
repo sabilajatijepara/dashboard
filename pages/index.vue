@@ -20,7 +20,8 @@ const handleLogin = async () => {
   error.value = "";
   try {
     const auth = await getAuth();
-    const { signInWithEmailAndPassword, signOut } = await import("firebase/auth");
+    const { browserLocalPersistence, setPersistence, signInWithEmailAndPassword, signOut } = await import("firebase/auth");
+    await setPersistence(auth, browserLocalPersistence);
     const { user } = await signInWithEmailAndPassword(auth, email.value.trim(), password.value);
     if (user.email?.toLowerCase() !== adminEmail) {
       await signOut(auth);
@@ -28,8 +29,12 @@ const handleLogin = async () => {
       return;
     }
     await router.push("/dashboard");
-  } catch {
-    error.value = "Login gagal. Periksa email dan password Anda.";
+  } catch (loginError) {
+    error.value = loginError instanceof Error &&
+      "code" in loginError &&
+      loginError.code === "auth/too-many-requests"
+      ? "Terlalu banyak percobaan masuk. Tunggu sebentar lalu coba lagi."
+      : "Login gagal. Periksa email dan password Anda.";
   } finally {
     isLoading.value = false;
   }

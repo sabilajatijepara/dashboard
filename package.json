@@ -7,6 +7,8 @@
     "dev": "node node_modules/nuxt/bin/nuxt.mjs dev --host",
     "generate": "node node_modules/nuxt/bin/nuxt.mjs generate",
     "preview": "node node_modules/nuxt/bin/nuxt.mjs preview",
+    "firestore:backup": "bash scripts/firestore-backup.sh",
+    "firestore:restore": "bash scripts/firestore-restore.sh",
     "postinstall": "node node_modules/patch-package/index.js && node node_modules/nuxt/bin/nuxt.mjs prepare"
   },
   "dependencies": {

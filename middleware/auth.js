@@ -1,5 +1,5 @@
 export default defineNuxtRouteMiddleware(async () => {
-  if (import.meta.server) return navigateTo("/");
+  if (import.meta.server) return;
 
   const config = useRuntimeConfig();
   const adminEmail = config.public.adminEmail?.toLowerCase();
@@ -10,31 +10,24 @@ export default defineNuxtRouteMiddleware(async () => {
     return navigateTo("/");
   }
 
-  return new Promise((resolve) => {
-    const unsubscribe = auth.onAuthStateChanged(async (user) => {
-      if (!user) {
-        unsubscribe();
-        resolve(navigateTo("/"));
-        return;
-      }
+  await auth.authStateReady();
+  const user = auth.currentUser;
 
-      try {
-        if (user.email?.toLowerCase() !== adminEmail) {
-          const { signOut } = await import("firebase/auth");
-          await signOut(auth);
-          unsubscribe();
-          resolve(navigateTo("/"));
-          return;
-        }
-      } catch (error) {
-        console.error("Failed to verify admin access:", error);
-        unsubscribe();
-        resolve(navigateTo("/"));
-        return;
-      }
+  if (!user) return navigateTo("/");
 
-      unsubscribe();
-      resolve();
-    });
-  });
+  try {
+    if (user.email?.toLowerCase() !== adminEmail) {
+      const { signOut } = await import("firebase/auth");
+      await signOut(auth);
+      return navigateTo("/");
+    }
+
+    const { enforceExpiry } = useAdminSession();
+    if (!(await enforceExpiry(user.metadata.lastSignInTime))) {
+      return navigateTo("/");
+    }
+  } catch (error) {
+    console.error("Failed to verify admin session:", error);
+    return navigateTo("/");
+  }
 });

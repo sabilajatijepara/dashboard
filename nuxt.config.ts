@@ -46,6 +46,7 @@ export default defineNuxtConfig({
   
   runtimeConfig: {
     adminEmail: process.env.ADMIN_EMAIL || "sabilajatijepara@gmail.com",
+    firebaseAppCheckRequired: process.env.FIREBASE_APPCHECK_REQUIRED === "true",
     // Variabel yang hanya tersedia di server (private)
     firebaseAdmin: {
       projectId: process.env.FIREBASE_PROJECT_ID,
@@ -59,6 +60,7 @@ export default defineNuxtConfig({
       BLOGGER_ID: process.env.NUXT_BLOGGER_ID,
       adminEmail: process.env.ADMIN_EMAIL || "sabilajatijepara@gmail.com",
       cloudinaryCloudName: process.env.CLOUDINARY_CLOUD_NAME || "dj6we26m8",
+      firebaseAppCheckSiteKey: process.env.NUXT_PUBLIC_FIREBASE_APPCHECK_SITE_KEY || "",
       // Tambahkan variabel yang ingin diakses di client
     },
   },

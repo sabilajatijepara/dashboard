@@ -2,6 +2,7 @@
 import { ref, onMounted } from "vue";
 import { collection, getDocs, query } from "firebase/firestore";
 import NavBarDash from "../../../components/NavBarDash";
+import { getCloudinaryImageUrl } from "../../../utils/cloudinary";
 
 const slides = ref([]);
 const currentIndex = ref(0);
@@ -83,7 +84,7 @@ onMounted(fetchSlides);
           <template v-else>
           <section class="md-card" style="position:relative;height:360px;overflow:hidden;margin-bottom:16px;background:#202124;">
             <div v-for="(slide, index) in slides" :key="slide.id" :aria-hidden="index !== currentIndex" style="position:absolute;inset:0;transition:opacity 220ms ease;" :style="{ opacity: index === currentIndex ? 1 : 0 }">
-              <img v-if="slide.imageURL" :src="slide.imageURL" :alt="slide.title || 'Slide'" width="1280" height="360" style="width:100%;height:100%;object-fit:cover;" />
+              <img v-if="slide.imageURL" :src="getCloudinaryImageUrl(slide.imageURL, 1280)" :alt="slide.title || 'Slide'" width="1280" height="360" :loading="index === currentIndex ? 'eager' : 'lazy'" :fetchpriority="index === currentIndex ? 'high' : 'auto'" decoding="async" style="width:100%;height:100%;object-fit:cover;" />
               <div style="position:absolute;inset:0;background:linear-gradient(90deg,rgba(29,27,32,.88),rgba(29,27,32,.56));display:flex;align-items:center;padding:32px;color:white;">
                 <div style="max-width:560px;"><h2 style="font-size:clamp(26px,5vw,44px);margin:0;">{{ slide.title }}</h2><p v-if="slide.description">{{ slide.description }}</p></div>
               </div>
@@ -103,7 +104,7 @@ onMounted(fetchSlides);
           <section class="md-card">
             <ul class="md-list">
               <li v-for="slide in slides" :key="slide.id" class="md-list-item">
-                <img :src="slide.imageURL || '/icon.png'" :alt="slide.title || 'Slider'" style="width:72px;height:72px;object-fit:cover;border-radius:12px;" />
+                <img :src="getCloudinaryImageUrl(slide.imageURL || '/icon.png', 144)" :alt="slide.title || 'Slider'" width="72" height="72" loading="lazy" decoding="async" style="object-fit:cover;border-radius:12px;" />
                 <div class="md-list-item-copy"><div class="md-list-item-title">{{ slide.title || "Slide tanpa judul" }}</div><div class="md-list-item-subtitle">{{ slide.description || "Tanpa deskripsi" }}</div></div>
                 <button type="button" class="md-icon-button-destructive" aria-label="Hapus slide" @click="askDelete(slide)"><Icon name="tabler:trash" size="20" /></button>
               </li>

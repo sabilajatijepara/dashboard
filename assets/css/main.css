@@ -189,6 +189,11 @@ button:disabled, input:disabled, select:disabled { cursor: not-allowed; }
 .md-table tbody tr:hover { background: var(--md-surface-container-low); }
 .md-table tbody tr:last-child td { border-bottom: 0; }
 .md-product-cards { display: none; }
+.md-pagination {
+  display: flex; align-items: center; justify-content: center; gap: 12px;
+  margin: 20px 0 0; color: var(--md-on-surface-variant);
+}
+.md-pagination .md-outlined-button { padding-inline: 16px; }
 
 .md-category-form { display: flex; gap: 12px; align-items: flex-end; margin-bottom: 16px; }
 .md-category-form .md-text-field { flex: 1; min-width: 0; }
@@ -275,6 +280,8 @@ button:disabled, input:disabled, select:disabled { cursor: not-allowed; }
   .md-category-form { flex-direction: column; align-items: stretch; }
   .md-category-form .md-text-field { width: 100%; }
   .md-category-form .md-filled-button { width: 100%; }
+  .md-pagination { gap: 6px; justify-content: space-between; }
+  .md-pagination .md-outlined-button { padding-inline: 10px; font-size: 13px; }
   .md-home-feature { grid-template-columns: minmax(0, 1fr); }
   .md-home-feature-icon { display: none; }
 }

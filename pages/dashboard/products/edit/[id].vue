@@ -4,6 +4,7 @@ import { useRouter, useRoute } from "#app";
 import { collection, doc, getDocs, getDoc } from "firebase/firestore";
 import axios from "axios";
 import NavBarDash from "../../../../components/NavBarDash";
+import { getCloudinaryImageUrl } from "../../../../utils/cloudinary";
 
 const getDb = useFirebaseDb();
 const { request } = useAdminApi();
@@ -287,7 +288,7 @@ onMounted(() => {
             <button type="button" class="md-tonal-button" style="margin-top:12px;" @click="uploadImage" :disabled="isUploading"><span v-if="isUploading" class="md-loading" /> <span v-else>Unggah gambar</span></button>
             <div v-if="uploadedImages.length" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:12px;margin-top:16px;">
               <div v-for="(image, index) in uploadedImages" :key="index" style="position:relative;">
-                <img :src="image" alt="" style="width:100%;aspect-ratio:1;object-fit:cover;border-radius:16px;" />
+                <img :src="getCloudinaryImageUrl(image, 400)" alt="" width="400" height="400" loading="lazy" decoding="async" style="width:100%;aspect-ratio:1;object-fit:cover;border-radius:16px;" />
                 <button type="button" class="md-icon-button-destructive" aria-label="Hapus gambar" style="position:absolute;top:4px;right:4px;background:var(--md-surface);box-shadow:var(--md-shadow);" @click="removeImage(index)"><Icon name="tabler:trash" size="20" /></button>
               </div>
             </div>

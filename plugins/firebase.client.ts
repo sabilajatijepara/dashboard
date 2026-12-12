@@ -1,6 +1,8 @@
 import { defineNuxtPlugin } from "#app";
 import { initializeApp } from "firebase/app";
-export default defineNuxtPlugin(() => {
+import type { AppCheck } from "firebase/app-check";
+
+export default defineNuxtPlugin(async () => {
   const firebaseConfig = {
     apiKey: "AIzaSyB5fMnpazeCCNA0lYn8pJhsKqo3UAwbw8k",
     authDomain: "sabilajati-jepara.firebaseapp.com",
@@ -12,10 +14,21 @@ export default defineNuxtPlugin(() => {
   };
 
   const app = initializeApp(firebaseConfig);
+  let appCheck: AppCheck | null = null;
+  const siteKey = useRuntimeConfig().public.firebaseAppCheckSiteKey;
+
+  if (siteKey) {
+    const { initializeAppCheck, ReCaptchaV3Provider } = await import("firebase/app-check");
+    appCheck = initializeAppCheck(app, {
+      provider: new ReCaptchaV3Provider(siteKey),
+      isTokenAutoRefreshEnabled: true,
+    });
+  }
 
   return {
     provide: {
       firebase: app,
+      appCheck,
     },
   };
 });

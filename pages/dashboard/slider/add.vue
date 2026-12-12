@@ -2,6 +2,7 @@
 import { ref } from 'vue';
 import { useRouter } from "#app";
 import NavBarDash from "../../../components/NavBarDash";
+import { getCloudinaryImageUrl } from "../../../utils/cloudinary";
 
 // State untuk form dan status
 const title = ref('');
@@ -95,7 +96,7 @@ const handleSubmit = async () => {
           <div class="md-card md-card-high" style="padding:20px;">
             <div class="md-text-field"><label for="slide-image">Gambar slide</label><input id="slide-image" type="file" accept="image/*" @change="handleImageUpload" /></div>
             <p v-if="uploading" style="display:flex;align-items:center;gap:8px;"><span class="md-loading" /> Mengunggah gambar</p>
-            <img v-if="imageURL" :src="imageURL" alt="Pratinjau slide" style="width:100%;max-height:260px;object-fit:cover;border-radius:16px;margin-top:12px;" />
+            <img v-if="imageURL" :src="getCloudinaryImageUrl(imageURL, 900)" alt="Pratinjau slide" width="900" height="600" loading="lazy" decoding="async" style="width:100%;aspect-ratio:3/2;max-height:260px;object-fit:cover;border-radius:16px;margin-top:12px;" />
           </div>
           <div style="display:flex;justify-content:flex-end;gap:8px;">
             <button type="button" class="md-text-button" @click="router.back">Batal</button>
