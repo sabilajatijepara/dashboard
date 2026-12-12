@@ -1,11 +1,12 @@
 <script setup>
 import { ref, onMounted } from "vue";
-import { useRouter, useNuxtApp, useRoute } from "#app";
-import { collection, doc, getDocs, getDoc, updateDoc } from "firebase/firestore";
+import { useRouter, useRoute } from "#app";
+import { collection, doc, getDocs, getDoc } from "firebase/firestore";
 import axios from "axios";
+import NavBarDash from "../../../../components/NavBarDash";
 
-// Firebase database
-const { $db } = useNuxtApp();
+const getDb = useFirebaseDb();
+const { request } = useAdminApi();
 const router = useRouter();
 const route = useRoute();
 
@@ -51,7 +52,8 @@ const generateSlug = (text) => {
 const fetchCategories = async () => {
   isLoading.value = true;
   try {
-    const snapshot = await getDocs(collection($db, "categories"));
+    const db = await getDb();
+    const snapshot = await getDocs(collection(db, "categories"));
     categories.value = snapshot.docs.map((doc) => ({
       id: doc.id,
       ...doc.data(),
@@ -67,7 +69,8 @@ const fetchCategories = async () => {
 // Fetch data produk berdasarkan ID
 const fetchProduct = async (id) => {
   try {
-    const productDoc = await getDoc(doc($db, "products", id));
+    const db = await getDb();
+    const productDoc = await getDoc(doc(db, "products", id));
     if (productDoc.exists()) {
       const productData = productDoc.data();
       name.value = productData.name;
@@ -105,7 +108,7 @@ const uploadImage = async () => {
     formData.append("cloud_name", "dj6we26m8");
     try {
       const response = await axios.post(
-        `https://api.cloudinary.com/v1_1/dj6we26m8/image/upload`,
+        "https://api.cloudinary.com/v1_1/dj6we26m8/image/upload",
         formData,
         {
           headers: {
@@ -142,7 +145,8 @@ const generateUniqueSlug = async (name, currentId = null) => {
   let uniqueSlug = baseSlug;
   let counter = 1;
 
-  const snapshot = await getDocs(collection($db, "products"));
+  const db = await getDb();
+  const snapshot = await getDocs(collection(db, "products"));
   const products = snapshot.docs.map(doc => ({
     id: doc.id,
     slug: doc.data().slug
@@ -167,7 +171,8 @@ const generateUniqueSlug_en = async (name_en, currentId = null) => {
   let uniqueSlug = baseSlug;
   let counter = 1;
 
-  const snapshot = await getDocs(collection($db, "products"));
+  const db = await getDb();
+  const snapshot = await getDocs(collection(db, "products"));
   const products = snapshot.docs.map(doc => ({
     id: doc.id,
     slug: doc.data().slug_en
@@ -208,16 +213,17 @@ const handleSubmit = async () => {
       imageURL: uploadedImages.value,
     });*/
 
-    await updateDoc(doc($db, "products", productId), {
+    await request(`/api/admin/products/${productId}`, {
+      method: "PATCH",
+      body: {
       name: name.value,
       name_en: name_en.value,
-      slug: await generateUniqueSlug(name.value, route.params.id),
-      slug_en: await generateUniqueSlug_en(name_en.value, route.params.id),
       price: parseFloat(price.value),
       description: description.value,
       desc_en: desc_en.value,
       categories: selectedCategoryNames,
       imageURL: uploadedImages.value,
+      },
     });
     alert("Product updated successfully!");
     router.push("/dashboard/products");
@@ -250,151 +256,50 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="p-8">
-    <div class="w-full text-black">
-      <div class="flex justify-start items-center">
-        <button
-          class="flex bg-black/20 backdrop-blur-2xl rounded-full px-4 py-3 text-white"
-          @click="router.back()"
-        >
-          Back
-        </button>
-      </div>
-    </div>
-    <div class="py-4"></div>
-    <h1 class="text-2xl font-bold mb-6">Edit Product</h1>
-    <form @submit.prevent="handleSubmit" class="space-y-4">
-      <!-- Nama Produk -->
-      <div>
-        <label for="name" class="block">Product Name</label>
-        <input
-          v-model="name"
-          type="text"
-          id="name"
-          class="border p-2 w-full"
-          required
-        />
-      </div>
-      <div>
-        <label for="name_en" class="block">Product Name (EN)</label>
-        <input
-          v-model="name_en"
-          type="text"
-          id="name_en"
-          class="border p-2 w-full"
-          required
-        />
-      </div>
-      <div>
-        <p class="text-sm text-gray-500 mt-1">
-          Slug: {{ generateSlug(name) }}
-        </p>
-      </div>
-      <div>
-        <p class="text-sm text-gray-500 mt-1">
-          Slug (EN): {{ generateSlug(name_en || name) }}
-        </p>
-      </div>
-      <!-- Harga Produk -->
-      <div>
-        <label for="price" class="block">Price</label>
-        <input
-          v-model="price"
-          type="number"
-          id="price"
-          class="border p-2 w-full"
-          
-        />
-      </div>
-      <!-- Kategori Produk -->
-      <div>
-        <label class="block">Category</label>
-        <div v-if="isLoading" class="text-gray-500">Loading categories...</div>
-        <div v-else>
-          <div
-            v-for="category in categories"
-            :key="category.id"
-            class="flex items-center gap-2"
-          >
-            <input
-              type="checkbox"
-              :value="category.name"
-              v-model="selectedCategories"
-              
-              class="cursor-pointer"
-            />
-            <span>{{ category.name }}</span>
+  <div class="dashboard-shell">
+    <NavBarDash />
+    <main class="dashboard-main">
+      <div class="md-page" style="max-width:920px;">
+        <header class="md-page-header">
+          <div><h1 class="md-page-title">Edit produk</h1><p class="md-page-subtitle">Perbarui informasi dan gambar katalog.</p></div>
+          <button type="button" class="md-outlined-button" @click="router.back"><Icon name="tabler:arrow-left" size="20" /> Kembali</button>
+        </header>
+        <form class="md-card md-card-filled" style="padding:24px;display:grid;gap:20px;" @submit.prevent="handleSubmit">
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%, 280px),1fr));gap:16px;">
+            <div class="md-text-field"><label for="name">Nama produk</label><input id="name" v-model="name" required /><span class="md-field-error" v-if="name">Slug: {{ generateSlug(name) }}</span></div>
+            <div class="md-text-field"><label for="name_en">Nama produk (Inggris)</label><input id="name_en" v-model="name_en" required /><span class="md-field-error" v-if="name_en">Slug: {{ generateSlug(name_en) }}</span></div>
+            <div class="md-text-field"><label for="price">Harga</label><input id="price" v-model="price" type="number" min="0" required /></div>
           </div>
-        </div>
+          <fieldset style="border:0;padding:0;margin:0;"><legend style="font-size:13px;font-weight:800;color:var(--md-on-surface-variant);margin-bottom:8px;">Kategori</legend>
+            <div v-if="isLoading" style="display:flex;gap:8px;align-items:center;"><span class="md-loading" /> Memuat kategori</div>
+            <div v-else style="display:flex;flex-wrap:wrap;gap:8px;">
+              <label v-for="category in categories" :key="category.id" style="min-height:48px;display:flex;align-items:center;gap:10px;border:1px solid var(--md-outline);border-radius:24px;padding:0 16px;cursor:pointer;">
+                <input type="checkbox" :value="category.name" v-model="selectedCategories" /> {{ category.name }}
+              </label>
+            </div>
+          </fieldset>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%, 280px),1fr));gap:16px;">
+            <div class="md-text-field"><label for="description">Deskripsi</label><textarea id="description" v-model="description" required /></div>
+            <div class="md-text-field"><label for="desc_en">Deskripsi (Inggris)</label><textarea id="desc_en" v-model="desc_en" required /></div>
+          </div>
+          <div class="md-card md-card-high" style="padding:20px;">
+            <div class="md-text-field"><label for="images">Tambah gambar</label><input id="images" type="file" multiple accept="image/*" @change="file = $event.target.files" /></div>
+            <button type="button" class="md-tonal-button" style="margin-top:12px;" @click="uploadImage" :disabled="isUploading"><span v-if="isUploading" class="md-loading" /> <span v-else>Unggah gambar</span></button>
+            <div v-if="uploadedImages.length" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:12px;margin-top:16px;">
+              <div v-for="(image, index) in uploadedImages" :key="index" style="position:relative;">
+                <img :src="image" alt="" style="width:100%;aspect-ratio:1;object-fit:cover;border-radius:16px;" />
+                <button type="button" class="md-icon-button-destructive" aria-label="Hapus gambar" style="position:absolute;top:4px;right:4px;background:var(--md-surface);box-shadow:var(--md-shadow);" @click="removeImage(index)"><Icon name="tabler:trash" size="20" /></button>
+              </div>
+            </div>
+            <p v-if="error" class="md-field-error" role="alert">{{ error }}</p>
+          </div>
+          <div style="display:flex;justify-content:flex-end;gap:8px;">
+            <button type="button" class="md-text-button" @click="router.back">Batal</button>
+            <button type="submit" class="md-filled-button" :disabled="isUploading">Simpan perubahan</button>
+          </div>
+        </form>
       </div>
-      <!-- Deskripsi Produk -->
-      <div>
-        <label for="description" class="block">Description</label>
-        <textarea
-          v-model="description"
-          id="description"
-          class="border p-2 w-full"
-          required
-        />
-      </div>
-      <div>
-        <label for="desc_en" class="block">Description (EN)</label>
-        <textarea
-          v-model="desc_en"
-          id="desc_en"
-          class="border p-2 w-full"
-          required
-        />
-      </div>
-      <!-- Upload Gambar -->
-      <div>
-        <label for="images" class="block">Product Images</label>
-        <input
-          type="file"
-          id="images"
-          multiple
-          @change="file = $event.target.files"
-          class="border p-2 w-full"
-        />
-        <button
-          type="button"
-          @click="uploadImage"
-          class="bg-blue-500 text-white px-4 py-2 mt-2"
-          :disabled="isUploading"
-        >
-          Upload Images
-        </button>
-        <div v-if="uploadedImages.length">
-          <h3 class="mt-4">Uploaded Images:</h3>
-          <ul>
-            <li
-              v-for="(image, index) in uploadedImages"
-              :key="index"
-              class="mt-2 flex items-center gap-4"
-            >
-              <img :src="image" alt="" class="w-32 h-32 object-cover" />
-              <button
-                type="button"
-                @click="removeImage(index)"
-                class="bg-red-500 text-white px-4 py-2"
-              >
-                Hapus
-              </button>
-            </li>
-          </ul>
-        </div>
-      </div>
-      <!-- Tombol Submit -->
-      <div>
-        <button
-          type="submit"
-          class="bg-blue-500 text-white px-4 py-2"
-          :disabled="isUploading"
-        >
-          Update Product
-        </button>
-      </div>
-    </form>
+    </main>
   </div>
 </template>
 

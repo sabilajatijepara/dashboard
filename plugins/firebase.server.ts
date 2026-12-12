@@ -4,14 +4,24 @@ import { getAuth } from "firebase-admin/auth"
 
 export default defineNuxtPlugin(() => {
   const config = useRuntimeConfig();
+  const { projectId, privateKey, clientEmail } = config.firebaseAdmin;
+
+  if (import.meta.dev && process.env.FIREBASE_ADMIN_DISABLED === "true") {
+    console.warn("[firebase] Firebase Admin disabled for UI-only development testing.");
+    return {};
+  }
+
+  if (!projectId || !privateKey || !clientEmail) {
+    throw new Error("Firebase Admin credentials are required to start the server.");
+  }
   
   // Inisialisasi Firebase Admin hanya jika belum diinisialisasi
   if (!getApps().length) {
     initializeApp({
       credential: cert({
-        projectId: config.firebaseAdmin.projectId,
-        privateKey: config.firebaseAdmin.privateKey,
-        clientEmail: config.firebaseAdmin.clientEmail,
+        projectId,
+        privateKey,
+        clientEmail,
       }),
     });
   }

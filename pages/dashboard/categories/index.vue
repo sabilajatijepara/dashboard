@@ -1,187 +1,144 @@
 <script setup>
 import { ref, onMounted } from "vue";
-import { useRouter } from "vue-router";
-import { collection, getDocs, addDoc, deleteDoc, doc, updateDoc } from "firebase/firestore";
+import { collection, getDocs } from "firebase/firestore";
+import NavBarDash from "../../../components/NavBarDash";
 
-import NavBarDash from "../components/NavBarDash"
-
-const { $db } = useNuxtApp();
-
-// State management
+const getDb = useFirebaseDb();
+const { request } = useAdminApi();
 const categories = ref([]);
 const newCategory = ref("");
-const editedCategory = ref(""); // Untuk menyimpan nilai kategori yang sedang diedit
-const editingCategoryId = ref(null); // Menyimpan ID kategori yang sedang diedit
-const router = useRouter();
+const editingCategoryId = ref(null);
+const editedCategory = ref("");
+const loading = ref(true);
+const loadError = ref(false);
+const snackbar = ref({ visible: false, message: "" });
+const pendingDelete = ref(null);
+const dialogOpen = ref(false);
 
-definePageMeta({
-  middleware: "auth",
-});
-
-// Fungsi untuk membuat slug
-const createSlug = (name) => {
-  return name
-    .toLowerCase()
-    .replace(/\s+/g, '-')           // Mengganti spasi dengan '-'
-    .replace(/[^\w\-]+/g, '')       // Menghapus karakter non-alfanumerik
-    .replace(/--+/g, '-')           // Mengganti tanda hubung ganda dengan satu
-    .trim();                        // Menghapus spasi di awal dan akhir
+const showSnackbar = (message) => {
+  snackbar.value = { visible: true, message };
+  window.setTimeout(() => { snackbar.value.visible = false; }, 3200);
 };
 
-// Fetch categories from Firestore
 const fetchCategories = async () => {
+  loading.value = true;
+  loadError.value = false;
   try {
-    const snapshot = await getDocs(collection($db, "categories"));
-    categories.value = snapshot.docs.map((doc) => ({
-      id: doc.id,
-      ...doc.data(),
-    }));
-  } catch (error) {
-    console.error("Error fetching categories:", error);
+    const db = await getDb();
+    const snapshot = await getDocs(collection(db, "categories"));
+    categories.value = snapshot.docs.map((item) => ({ id: item.id, ...item.data() }));
+  } catch {
+    loadError.value = true;
+    showSnackbar("Kategori gagal dimuat.");
+  } finally {
+    loading.value = false;
   }
 };
 
 const handleAddCategory = async () => {
-  if (!newCategory.value.trim()) {
-    alert("Category name cannot be empty");
-    return;
-  }
-
-  const slug = createSlug(newCategory.value);  // Membuat slug dari nama kategori
-
+  if (!newCategory.value.trim()) return;
   try {
-    await addDoc(collection($db, "categories"), { 
-      name: newCategory.value, 
-      slug: slug 
-    });
-    newCategory.value = ""; // Clear input field
-    alert("Category added successfully!");
-    await fetchCategories(); // Refresh categories
-  } catch (error) {
-    alert("Error adding category. Please try again.");
-    console.error(error);
+    await request("/api/admin/categories", { method: "POST", body: { name: newCategory.value } });
+    newCategory.value = "";
+    await fetchCategories();
+    showSnackbar("Kategori berhasil ditambahkan.");
+  } catch {
+    showSnackbar("Kategori gagal ditambahkan.");
   }
 };
 
-// Delete a category
-const handleDeleteCategory = async (id) => {
-  if (confirm("Are you sure you want to delete this category?")) {
-    try {
-      await deleteDoc(doc($db, "categories", id));
-      categories.value = categories.value.filter((category) => category.id !== id);
-    } catch (error) {
-      alert("Error deleting category. Please try again.");
-      console.error(error);
-    }
+const askDelete = (category) => { pendingDelete.value = category; dialogOpen.value = true; };
+const handleDeleteCategory = async () => {
+  if (!pendingDelete.value) return;
+  dialogOpen.value = false;
+  try {
+    await request(`/api/admin/categories/${pendingDelete.value.id}`, { method: "DELETE" });
+    categories.value = categories.value.filter((item) => item.id !== pendingDelete.value.id);
+    showSnackbar("Kategori berhasil dihapus.");
+  } catch {
+    showSnackbar("Kategori gagal dihapus.");
+  } finally {
+    pendingDelete.value = null;
   }
 };
 
-// Start editing a category
 const handleEditCategory = (category) => {
   editingCategoryId.value = category.id;
   editedCategory.value = category.name;
 };
-
 const handleSaveCategory = async () => {
-  if (!editedCategory.value.trim()) {
-    alert("Category name cannot be empty");
-    return;
-  }
-
-  const slug = createSlug(editedCategory.value);  // Membuat slug dari nama kategori
-
+  if (!editedCategory.value.trim()) return;
   try {
-    const categoryDocRef = doc($db, "categories", editingCategoryId.value);
-    await updateDoc(categoryDocRef, { 
-      name: editedCategory.value, 
-      slug: slug 
+    await request(`/api/admin/categories/${editingCategoryId.value}`, {
+      method: "PATCH",
+      body: { name: editedCategory.value },
     });
-    alert("Category updated successfully!");
-    editingCategoryId.value = null; // Reset editing state
+    editingCategoryId.value = null;
     editedCategory.value = "";
-    await fetchCategories(); // Refresh categories
-  } catch (error) {
-    alert("Error updating category. Please try again.");
-    console.error(error);
+    await fetchCategories();
+    showSnackbar("Kategori berhasil diperbarui.");
+  } catch {
+    showSnackbar("Kategori gagal diperbarui.");
   }
 };
 
-// Cancel editing
-const handleCancelEdit = () => {
-  editingCategoryId.value = null;
-  editedCategory.value = "";
-};
-
-// Fetch categories on mount
+definePageMeta({ middleware: "auth" });
 onMounted(fetchCategories);
 </script>
 
 <template>
-  <div class="flex">
+  <div class="dashboard-shell">
     <NavBarDash />
-  </div>
-  <div class="flex-1 p-8 container mx-auto">
+    <main class="dashboard-main">
+      <div class="md-page" style="max-width:820px;">
+        <header class="md-page-header">
+          <div><h1 class="md-page-title">Kategori</h1><p class="md-page-subtitle">{{ categories.length }} kategori</p></div>
+        </header>
 
-    <div class="py-6"></div>
-    <h1 class="text-2xl font-bold mb-6">Manage Categories</h1>
+        <form class="md-card md-card-filled md-category-form" style="padding:20px;" @submit.prevent="handleAddCategory">
+          <div class="md-text-field" style="flex:1;">
+            <label for="category-name">Nama kategori</label>
+            <input id="category-name" v-model="newCategory" type="text" placeholder="Contoh: Meja" required />
+          </div>
+          <button type="submit" class="md-filled-button"><Icon name="tabler:plus" size="20" /> Tambah</button>
+        </form>
 
-    <!-- Add Category Form -->
-    <form @submit.prevent="handleAddCategory" class="mb-6">
-      <input
-        type="text"
-        v-model="newCategory"
-        class="border p-2 mr-4"
-        placeholder="New Category Name"
-      />
-      <button type="submit" class="bg-green-500 text-white px-4 py-2">
-        Add Category
-      </button>
-    </form>
-
-    <!-- Categories List -->
-    <h2 class="text-xl font-semibold">Categories List</h2>
-    <ul class="list-disc ml-6">
-      <li v-for="category in categories" :key="category.id" class="mb-2">
-        <!-- Check if editing this category -->
-        <div v-if="editingCategoryId === category.id" class="flex items-center gap-2">
-          <input
-            type="text"
-            v-model="editedCategory"
-            class="border p-2"
-          />
-          <button
-            @click="handleSaveCategory"
-            class="bg-blue-500 text-white px-2 py-1"
-          >
-            Save
-          </button>
-          <button
-            @click="handleCancelEdit"
-            class="bg-gray-500 text-white px-2 py-1"
-          >
-            Cancel
-          </button>
-        </div>
-        <div v-else class="flex items-center gap-4">
-          {{ category.name }} (Slug: {{ category.slug }})  <!-- Menampilkan slug -->
-          <button
-            @click="handleEditCategory(category)"
-            class="bg-yellow-500 text-white px-2 py-1"
-          >
-            Edit
-          </button>
-          <button
-            @click="handleDeleteCategory(category.id)"
-            class="bg-red-500 text-white px-2 py-1"
-          >
-            Delete
-          </button>
-        </div>
-      </li>
-    </ul>
+        <section class="md-card">
+          <div v-if="loading" class="md-empty" role="status"><span class="md-loading" aria-hidden="true" /><span class="sr-only">Memuat kategori</span></div>
+          <div v-else-if="loadError" class="md-empty" role="alert">
+            <div>
+              <h2 style="margin:0 0 4px;">Kategori gagal dimuat</h2>
+              <p>Periksa koneksi, lalu coba muat ulang daftar kategori.</p>
+              <button type="button" class="md-tonal-button" style="margin-top:8px;" @click="fetchCategories">Coba lagi</button>
+            </div>
+          </div>
+          <div v-else-if="categories.length === 0" class="md-empty">
+            <div><h2 style="margin:0 0 4px;">Belum ada kategori</h2><p>Tambahkan kategori untuk dipilih saat membuat produk.</p></div>
+          </div>
+          <ul v-else class="md-list">
+            <li v-for="category in categories" :key="category.id" class="md-list-item">
+              <template v-if="editingCategoryId === category.id">
+                <div style="width:48px;height:48px;border-radius:16px;background:var(--md-primary-container);display:grid;place-items:center;"><Icon name="tabler:category" size="22" /></div>
+                <input v-model="editedCategory" type="text" aria-label="Nama kategori" style="height:48px;border:1px solid var(--md-outline);border-radius:12px;padding:0 12px;" />
+                <div style="display:flex;">
+                  <button type="button" class="md-icon-button" aria-label="Simpan" @click="handleSaveCategory"><Icon name="tabler:check" size="22" /></button>
+                  <button type="button" class="md-icon-button" aria-label="Batal" @click="editingCategoryId = null"><Icon name="tabler:x" size="22" /></button>
+                </div>
+              </template>
+              <template v-else>
+                <div style="width:48px;height:48px;border-radius:16px;background:var(--md-secondary-container);display:grid;place-items:center;"><Icon name="tabler:category" size="22" /></div>
+                <div class="md-list-item-copy"><div class="md-list-item-title">{{ category.name }}</div><div class="md-list-item-subtitle">Slug: {{ category.slug }}</div></div>
+                <div>
+                  <button type="button" class="md-icon-button" aria-label="Edit kategori" @click="handleEditCategory(category)"><Icon name="tabler:pencil" size="20" /></button>
+                  <button type="button" class="md-icon-button-destructive" aria-label="Hapus kategori" @click="askDelete(category)"><Icon name="tabler:trash" size="20" /></button>
+                </div>
+              </template>
+            </li>
+          </ul>
+        </section>
+      </div>
+    </main>
+    <ConfirmDialog :open="dialogOpen" title="Hapus kategori?" :message="pendingDelete ? `Kategori “${pendingDelete.name}” akan dihapus permanen.` : ''" @confirm="handleDeleteCategory" @cancel="dialogOpen = false" />
+    <AppSnackbar :visible="snackbar.visible" :message="snackbar.message" />
   </div>
 </template>
-
-<style scoped>
-/* Optional styling */
-</style>

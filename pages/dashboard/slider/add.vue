@@ -1,7 +1,7 @@
 <script setup>
 import { ref } from 'vue';
-import { useRouter, useNuxtApp } from "#app";
-import { collection, getDocs, addDoc, Timestamp } from "firebase/firestore";
+import { useRouter } from "#app";
+import NavBarDash from "../../../components/NavBarDash";
 
 // State untuk form dan status
 const title = ref('');
@@ -12,8 +12,7 @@ const buttonLink = ref('');
 const loading = ref(false);
 const uploading = ref(false);
 
-// Akses Firebase melalui useNuxtApp
-const { $db } = useNuxtApp();
+const { request } = useAdminApi();
 const router = useRouter();
 
 // Fungsi untuk mengunggah gambar ke Cloudinary
@@ -23,12 +22,11 @@ const handleImageUpload = async (event) => {
     uploading.value = true;
 
     const formData = new FormData();
-    formData.append('file', file);
-    formData.append('upload_preset', 'Sabilaweb'); // Ganti dengan upload preset Cloudinary
-    formData.append('cloud_name', 'dj6we26m8'); // Ganti dengan nama Cloudinary Anda
-
+    formData.append("file", file);
+    formData.append("upload_preset", "Sabilaweb");
+    formData.append("cloud_name", "dj6we26m8");
     try {
-      const response = await fetch('https://api.cloudinary.com/v1_1/dj6we26m8/image/upload', {
+      const response = await fetch("https://api.cloudinary.com/v1_1/dj6we26m8/image/upload", {
         method: 'POST',
         body: formData,
       });
@@ -56,13 +54,15 @@ const handleSubmit = async () => {
 
   try {
     // Tambahkan data ke koleksi "sliders"
-    await addDoc(collection($db, "sliders"), {
-      title: title.value,
-      description: description.value,
-      imageURL: imageURL.value,
-      buttonText: buttonText.value,
-      buttonLink: buttonLink.value,
-      order: new Date().getTime(),
+    await request("/api/admin/sliders", {
+      method: "POST",
+      body: {
+        title: title.value,
+        description: description.value,
+        imageURL: imageURL.value,
+        buttonText: buttonText.value,
+        buttonLink: buttonLink.value,
+      },
     });
 
     alert('Slide added successfully!');
@@ -77,74 +77,32 @@ const handleSubmit = async () => {
 </script>
 
 <template>
-  <div class="p-8">
-    <div class="py-4">
-      <div class="w-full text-black">
-        <div class="flex justify-start items-center">
-          <button
-            class="flex bg-black/20 backdrop-blur-2xl rounded-full px-4 py-3 text-white"
-            @click="router.back"
-          >
-            Back
-          </button>
-        </div>
+  <div class="dashboard-shell">
+    <NavBarDash />
+    <main class="dashboard-main">
+      <div class="md-page" style="max-width:860px;">
+        <header class="md-page-header">
+          <div><h1 class="md-page-title">Tambah slide</h1><p class="md-page-subtitle">Atur visual dan teks pada slider utama.</p></div>
+          <button type="button" class="md-outlined-button" @click="router.back"><Icon name="tabler:arrow-left" size="20" /> Kembali</button>
+        </header>
+        <form class="md-card md-card-filled" style="padding:24px;display:grid;gap:20px;" @submit.prevent="handleSubmit">
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%, 280px),1fr));gap:16px;">
+            <div class="md-text-field"><label for="title">Judul</label><input id="title" v-model="title" /></div>
+            <div class="md-text-field"><label for="buttonText">Teks tombol</label><input id="buttonText" v-model="buttonText" placeholder="Contoh: Lihat katalog" /></div>
+          </div>
+          <div class="md-text-field"><label for="description">Deskripsi</label><textarea id="description" v-model="description" /></div>
+          <div class="md-text-field"><label for="buttonLink">Link tombol</label><input id="buttonLink" v-model="buttonLink" type="url" placeholder="https://..." /></div>
+          <div class="md-card md-card-high" style="padding:20px;">
+            <div class="md-text-field"><label for="slide-image">Gambar slide</label><input id="slide-image" type="file" accept="image/*" @change="handleImageUpload" /></div>
+            <p v-if="uploading" style="display:flex;align-items:center;gap:8px;"><span class="md-loading" /> Mengunggah gambar</p>
+            <img v-if="imageURL" :src="imageURL" alt="Pratinjau slide" style="width:100%;max-height:260px;object-fit:cover;border-radius:16px;margin-top:12px;" />
+          </div>
+          <div style="display:flex;justify-content:flex-end;gap:8px;">
+            <button type="button" class="md-text-button" @click="router.back">Batal</button>
+            <button type="submit" class="md-filled-button" :disabled="loading || uploading || !imageURL"><span v-if="loading" class="md-loading" /> <span v-else>Simpan slide</span></button>
+          </div>
+        </form>
       </div>
-    </div>
-    <h1 class="text-2xl font-bold mb-6">Add New Slide</h1>
-    <form @submit.prevent="handleSubmit" class="space-y-4">
-      <div>
-        <label class="block text-lg mb-2">Title</label>
-        <input
-          type="text"
-          v-model="title"
-          class="border px-4 py-2 rounded w-full"
-        />
-      </div>
-
-      <div>
-        <label class="block text-lg mb-2">Description</label>
-        <textarea
-          v-model="description"
-          class="border px-4 py-2 rounded w-full"
-        />
-      </div>
-
-      <div>
-        <label class="block text-lg mb-2">Upload Image</label>
-        <input
-          type="file"
-          @change="handleImageUpload"
-          class="border px-4 py-2 rounded w-full"
-        />
-        <p v-if="uploading">Uploading image...</p>
-        <img v-if="imageURL" :src="imageURL" alt="Uploaded" class="mt-2 w-32 h-auto" />
-      </div>
-
-      <div>
-        <label class="block text-lg mb-2">Button Text</label>
-        <input
-          type="text"
-          v-model="buttonText"
-          class="border px-4 py-2 rounded w-full"
-        />
-      </div>
-
-      <div>
-        <label class="block text-lg mb-2">Button Link</label>
-        <input
-          type="url"
-          v-model="buttonLink"
-          class="border px-4 py-2 rounded w-full"
-        />
-      </div>
-
-      <button
-        type="submit"
-        class="bg-blue-500 text-white px-4 py-2 rounded-lg"
-        :disabled="loading || uploading"
-      >
-        {{ loading ? 'Adding...' : 'Add Slide' }}
-      </button>
-    </form>
+    </main>
   </div>
 </template>

@@ -1,10 +1,6 @@
 import { defineNuxtPlugin } from "#app";
 import { initializeApp } from "firebase/app";
-import { getFirestore, timestamp } from "firebase/firestore";
-import { getAuth, onAuthStateChanged } from "firebase/auth";
-import { getAnalytics } from "firebase/analytics";
-
-export default defineNuxtPlugin((nuxtApp) => {
+export default defineNuxtPlugin(() => {
   const firebaseConfig = {
     apiKey: "AIzaSyB5fMnpazeCCNA0lYn8pJhsKqo3UAwbw8k",
     authDomain: "sabilajati-jepara.firebaseapp.com",
@@ -16,12 +12,10 @@ export default defineNuxtPlugin((nuxtApp) => {
   };
 
   const app = initializeApp(firebaseConfig);
-  const db = getFirestore(app);
-  const auth = getAuth(app);
-  const analytics = getAnalytics(app);
 
-  nuxtApp.provide("firebase", app);
-  nuxtApp.provide("db", db);
-  nuxtApp.provide("auth", auth);
-  nuxtApp.provide("analytics", analytics);
+  return {
+    provide: {
+      firebase: app,
+    },
+  };
 });

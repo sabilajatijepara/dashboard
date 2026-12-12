@@ -19,7 +19,7 @@ export default defineNuxtConfig({
     gzip: true,
     xslTips: false,
     autoI18n: false,
-    exclude: ["/dashboard/**", "/masuk", "/en/dashboard/**", "/en/masuk"], // Jangan tampilkan halaman admin
+    exclude: ["/dashboard/**", "/en/dashboard/**"], // Jangan tampilkan halaman admin
     sources: [
       '/api/sitemap.xml'
       ],
@@ -33,6 +33,9 @@ export default defineNuxtConfig({
   
   ssr: true,
   target: "server",
+  experimental: {
+    appManifest: false, // Avoid unresolved generated #app-manifest imports during Vite cold start.
+  },
   
   routeRules: {
     '/contact-us': {
@@ -42,6 +45,7 @@ export default defineNuxtConfig({
   },
   
   runtimeConfig: {
+    adminEmail: process.env.ADMIN_EMAIL || "sabilajatijepara@gmail.com",
     // Variabel yang hanya tersedia di server (private)
     firebaseAdmin: {
       projectId: process.env.FIREBASE_PROJECT_ID,
@@ -53,6 +57,8 @@ export default defineNuxtConfig({
     // Jika perlu, tambahkan public runtime config
     public: {
       BLOGGER_ID: process.env.NUXT_BLOGGER_ID,
+      adminEmail: process.env.ADMIN_EMAIL || "sabilajatijepara@gmail.com",
+      cloudinaryCloudName: process.env.CLOUDINARY_CLOUD_NAME || "dj6we26m8",
       // Tambahkan variabel yang ingin diakses di client
     },
   },

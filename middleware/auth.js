@@ -1,21 +1,39 @@
-import { useNuxtApp } from "#app";
-import { onAuthStateChanged } from "firebase/auth";
+export default defineNuxtRouteMiddleware(async () => {
+  if (import.meta.server) return navigateTo("/");
 
-export default defineNuxtRouteMiddleware((to, from) => {
-  const { $auth } = useNuxtApp();
+  const config = useRuntimeConfig();
+  const adminEmail = config.public.adminEmail?.toLowerCase();
+  const auth = await useFirebaseAuth()();
 
-  if (!$auth) {
+  if (!auth) {
     console.error("Firebase auth is not initialized.");
-    return navigateTo("/masuk");
+    return navigateTo("/");
   }
 
   return new Promise((resolve) => {
-    const unsubscribe = $auth.onAuthStateChanged((user) => {
+    const unsubscribe = auth.onAuthStateChanged(async (user) => {
       if (!user) {
-        console.log("No user logged in, redirecting to /masuk.");
-        return navigateTo("/masuk");
+        unsubscribe();
+        resolve(navigateTo("/"));
+        return;
       }
-      unsubscribe(); // Hentikan listener
+
+      try {
+        if (user.email?.toLowerCase() !== adminEmail) {
+          const { signOut } = await import("firebase/auth");
+          await signOut(auth);
+          unsubscribe();
+          resolve(navigateTo("/"));
+          return;
+        }
+      } catch (error) {
+        console.error("Failed to verify admin access:", error);
+        unsubscribe();
+        resolve(navigateTo("/"));
+        return;
+      }
+
+      unsubscribe();
       resolve();
     });
   });

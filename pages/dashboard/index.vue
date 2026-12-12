@@ -1,125 +1,46 @@
 <script setup>
-import { useRouter } from "#app";
+import NavBarDash from "../../components/NavBarDash";
 
-import NavBarDash from "../components/NavBarDash";
-  
-const { data } = await useFetch("/api/analytics");
-
-const router = useRouter();
-
-definePageMeta({
-  middleware: "auth",
-});
-
-const showAllCountries = ref(false);
-const showAllSources = ref(false);
-const showAllPages = ref(false);
-const showAllBrowsers = ref(false);
-
-const toggleView = (type) => {
-  if (type === "countries") showAllCountries.value = !showAllCountries.value;
-  if (type === "sources") showAllSources.value = !showAllSources.value;
-  if (type === "pages") showAllPages.value = !showAllPages.value;
-  if (type === "browsers") showAllBrowsers.value = !showAllBrowsers.value;
-};
-
-const stats = computed(() => [
-  { label: "Total Pengunjung", value: data.value?.totalVisitors, color: "bg-slate-700" },
-  { label: "Hari Ini", value: data.value?.todayVisitors, color: "bg-slate-600" },
-  { label: "Per Minggu", value: data.value?.weeklyVisitors, color: "bg-slate-500" },
-  { label: "Per Bulan", value: data.value?.monthlyVisitors, color: "bg-slate-400" },
-]);
-
-const createTable = (items) => items.map((item) => ({
-  name: item.name,
-  count: item.count,
-}));
+definePageMeta({ middleware: "auth" });
 </script>
 
-<template class="bg-slate-100">
-  <div class="flex">
+<template>
+  <div class="dashboard-shell">
     <NavBarDash />
-  </div>
-  <div class="bg-slate-100">
-  <div class="container mx-auto p-6 bg-slate-100 flex-1 min-h-screen">
-    <h1 class="text-3xl font-semibold mb-6">Dashboard</h1>
+    <main class="dashboard-main">
+      <div class="md-page">
+        <header class="md-page-header">
+          <div>
+            <h1 class="md-page-title md-home-title">Kelola katalog</h1>
+            <p class="md-page-subtitle">Atur produk dan konten utama Sabilajati.</p>
+          </div>
+        </header>
 
-    <div class="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-      <div v-for="stat in stats" :key="stat.label" class="p-4 text-white rounded-2xl" :class="stat.color">
-        <h2 class="text-3xl font-bold">{{ stat.value }}</h2>
-        <p class="text-base">{{ stat.label }}</p>
-      </div>
-    </div>
+        <NuxtLink to="/dashboard/products" class="md-home-feature">
+          <span>
+            <h2>Produk</h2>
+            <p>Tambah, edit, dan susun katalog produk.</p>
+            <span class="md-filled-button">Kelola produk</span>
+          </span>
+          <span class="md-home-feature-icon" aria-hidden="true"><Icon name="tabler:package" size="52" /></span>
+        </NuxtLink>
 
-    <div class="mt-8 grid grid-cols-1 lg:grid-cols-2 gap-6">
-      <!-- Country Stats -->
-      <div>
-        <div class="flex justify-between items-center">
-          <h2 class="text-xl font-semibold mb-2">Visitor by Country</h2>
-          <button class="mb-2 px-4 py-2 bg-blue-600 text-white rounded-full" @click="toggleView('countries')">
-            {{ showAllCountries ? "Show Top 5" : "Show All" }}
-          </button>
-        </div>
-        <ul class="bg-white shadow-md rounded-2xl p-4">
-          <li v-for="(item, index) in createTable(showAllCountries ? data?.allCountries : data?.topCountries)" 
-              :key="index" class="flex justify-between py-2 border-b last:border-none">
-            <span>{{ item.name }}</span>
-            <span class="font-bold">{{ item.count }}</span>
-          </li>
-        </ul>
+        <section class="md-home-secondary" aria-labelledby="secondary-content-title">
+          <h2 id="secondary-content-title" class="md-section-title">Konten lainnya</h2>
+          <div class="md-home-links">
+          <NuxtLink to="/dashboard/categories" class="md-home-link">
+            <span class="md-home-link-icon" aria-hidden="true"><Icon name="tabler:category" size="24" /></span>
+            <span><strong style="display:block;">Kategori</strong><span class="md-list-item-subtitle">Kelola pengelompokan produk</span></span>
+            <Icon name="tabler:chevron-right" size="20" aria-hidden="true" />
+          </NuxtLink>
+          <NuxtLink to="/dashboard/slider" class="md-home-link">
+            <span class="md-home-link-icon" aria-hidden="true"><Icon name="tabler:slideshow" size="24" /></span>
+            <span><strong style="display:block;">Slider</strong><span class="md-list-item-subtitle">Atur visual utama website</span></span>
+            <Icon name="tabler:chevron-right" size="20" aria-hidden="true" />
+          </NuxtLink>
+          </div>
+        </section>
       </div>
-
-      <!-- Traffic Sources -->
-      <div>
-        <div class="flex justify-between items-center">
-          <h2 class="text-xl font-semibold mb-2">Traffic Sources</h2>
-          <button class="mb-2 px-4 py-2 bg-blue-600 text-white rounded-full" @click="toggleView('sources')">
-            {{ showAllSources ? "Show Top 5" : "Show All" }}
-          </button>
-        </div>
-        <ul class="bg-white shadow-md rounded-2xl p-4">
-          <li v-for="(item, index) in createTable(showAllSources ? data?.allSources : data?.topSources)" 
-              :key="index" class="flex justify-between py-2 border-b last:border-none">
-            <span>{{ item.name }}</span>
-            <span class="font-bold">{{ item.count }}</span>
-          </li>
-        </ul>
-      </div>
-
-      <!-- Most Visited Pages -->
-      <div>
-        <div class="flex justify-between items-center">
-          <h2 class="text-xl font-semibold mb-2">Most Visited Pages</h2>
-          <button class="mb-2 px-4 py-2 bg-blue-600 text-white rounded-full" @click="toggleView('pages')">
-            {{ showAllPages ? "Show Top 5" : "Show All" }}
-          </button>
-        </div>
-        <ul class="bg-white shadow-md rounded-2xl p-4">
-          <li v-for="(item, index) in createTable(showAllPages ? data?.allPages : data?.topPages)" 
-              :key="index" class="flex justify-between py-2 border-b last:border-none">
-            <span>{{ item.name }}</span>
-            <span class="font-bold">{{ item.count }}</span>
-          </li>
-        </ul>
-      </div>
-
-      <!-- Browser Stats -->
-      <div>
-        <div class="flex justify-between items-center">
-          <h2 class="text-xl font-semibold mb-2">Visitor by Browser</h2>
-          <button class="mb-2 px-4 py-2 bg-blue-600 text-white rounded-full" @click="toggleView('browsers')">
-            {{ showAllBrowsers ? "Show Top 5" : "Show All" }}
-          </button>
-        </div>
-        <ul class="bg-white shadow-md rounded-2xl p-4">
-          <li v-for="(item, index) in createTable(showAllBrowsers ? data?.allBrowsers : data?.topBrowsers)" 
-              :key="index" class="flex justify-between py-2 border-b last:border-none">
-            <span>{{ item.name }}</span>
-            <span class="font-bold">{{ item.count }}</span>
-          </li>
-        </ul>
-      </div>
-    </div>
-  </div>
+    </main>
   </div>
 </template>

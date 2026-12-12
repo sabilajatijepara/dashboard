@@ -1,174 +1,119 @@
 <script setup>
-import { ref, onMounted, onUnmounted } from 'vue';
-import { useRouter, useNuxtApp } from '#app';
-import { collection, query, getDocs, deleteDoc, doc } from "firebase/firestore";
-
-import NavBarDash from "../components/NavBarDash"
+import { ref, onMounted } from "vue";
+import { collection, getDocs, query } from "firebase/firestore";
+import NavBarDash from "../../../components/NavBarDash";
 
 const slides = ref([]);
 const currentIndex = ref(0);
-const prevIndex = ref(null);
 const loading = ref(true);
+const loadError = ref(false);
+const getDb = useFirebaseDb();
+const { request } = useAdminApi();
+const snackbar = ref({ visible: false, message: "" });
+const pendingDelete = ref(null);
+const dialogOpen = ref(false);
 
-const { $db } = useNuxtApp(); // Akses Firebase instance
-const router = useRouter();
+const showSnackbar = (message) => {
+  snackbar.value = { visible: true, message };
+  window.setTimeout(() => { snackbar.value.visible = false; }, 3200);
+};
 
-let autoSlideInterval = null;
-
-// Fetch data dari Firestore
 const fetchSlides = async () => {
+  loading.value = true;
+  loadError.value = false;
   try {
-    const slidersCollection = collection($db, 'sliders');
-    const q = query(slidersCollection);
-    const snapshot = await getDocs(q);
-    const slidesData = snapshot.docs
-      .map((doc) => ({ id: doc.id, ...doc.data() }))
-      .sort((a, b) => a.order - b.order);
-    slides.value = slidesData;
-
-    // Mulai auto-slide setelah data berhasil diambil
-    if (slidesData.length > 0) {
-      startAutoSlide();
-    }
-  } catch (error) {
-    console.error('Error fetching slides:', error);
+    const db = await getDb();
+    const snapshot = await getDocs(query(collection(db, "sliders")));
+    slides.value = snapshot.docs.map((item) => ({ id: item.id, ...item.data() })).sort((a, b) => (a.order || 0) - (b.order || 0));
+  } catch {
+    loadError.value = true;
+    showSnackbar("Slider gagal dimuat.");
   } finally {
     loading.value = false;
   }
 };
 
-// Auto-slide setiap 10 detik
-const startAutoSlide = () => {
-  if (autoSlideInterval) clearInterval(autoSlideInterval); // Bersihkan interval sebelumnya
-  if (slides.value.length > 0) {
-    autoSlideInterval = setInterval(() => {
-      prevIndex.value = currentIndex.value;
-      currentIndex.value = (currentIndex.value + 1) % slides.value.length;
-    }, 10000);
+const showSlide = (index) => {
+  if (!slides.value.length) return;
+  currentIndex.value = (index + slides.value.length) % slides.value.length;
+};
+
+const askDelete = (slide) => { pendingDelete.value = slide; dialogOpen.value = true; };
+const deleteSlide = async () => {
+  if (!pendingDelete.value) return;
+  dialogOpen.value = false;
+  try {
+    await request(`/api/admin/sliders/${pendingDelete.value.id}`, { method: "DELETE" });
+    slides.value = slides.value.filter((item) => item.id !== pendingDelete.value.id);
+    currentIndex.value = 0;
+    showSnackbar("Slider berhasil dihapus.");
+  } catch {
+    showSnackbar("Slider gagal dihapus.");
+  } finally {
+    pendingDelete.value = null;
   }
 };
 
-// Fungsi untuk mengubah slide berdasarkan index
-const goToSlide = (index) => {
-  prevIndex.value = currentIndex.value;
-  currentIndex.value = index;
-};
-
-// Fungsi untuk menghapus slide
-const handleDelete = async (id) => {
-  if (confirm('Are you sure you want to delete this slide?')) {
-    try {
-      const slideRef = doc($db, 'sliders', id);
-      await deleteDoc(slideRef);
-      slides.value = slides.value.filter((slide) => slide.id !== id);
-      alert('Slide deleted successfully!');
-    } catch (error) {
-      console.error('Error deleting slide:', error);
-      alert('Failed to delete slide. Please try again.');
-    }
-  }
-};
-
-definePageMeta({
-  middleware: "auth",
-});
-
-// Bersihkan interval saat komponen di-unmount
-onUnmounted(() => {
-  if (autoSlideInterval) clearInterval(autoSlideInterval);
-});
-
-// Fetch slides saat komponen dimuat
-onMounted(() => {
-  fetchSlides();
-});
+definePageMeta({ middleware: "auth" });
+onMounted(fetchSlides);
 </script>
 
 <template>
-  <div class="flex">
+  <div class="dashboard-shell">
     <NavBarDash />
-  </div>
-  <div class="flex-1 p-8 container mx-auto">
-    <div class="py-6">
-    </div>
-    <!-- Slider Section -->
-    <div class="relative flex justify-center items-center w-full h-[40vh] bg-black rounded-3xl overflow-hidden mb-8">
-      <div
-        v-for="(slide, index) in slides"
-        :key="slide.id"
-        class="absolute inset-0 w-full h-full transition-all duration-700 ease-in-out"
-        :class="{
-          'opacity-100 z-10 translate-x-0': index === currentIndex,
-          'opacity-0 z-0 translate-x-full': index === prevIndex,
-          'opacity-0 -z-10 translate-x-full': index !== currentIndex && index !== prevIndex,
-        }"
-      >
-        <!-- Render gambar jika ada -->
-        <img
-          v-if="slide.imageURL"
-          :src="slide.imageURL"
-          :alt="slide.title || 'Slide Image'"
-          class="absolute inset-0 w-full h-full object-cover"
-        />
+    <main class="dashboard-main">
+      <div class="md-page">
+        <header class="md-page-header">
+          <div><h1 class="md-page-title">Slider</h1><p class="md-page-subtitle">{{ slides.length }} slide</p></div>
+          <NuxtLink to="/dashboard/slider/add" class="md-filled-button"><Icon name="tabler:plus" size="20" /> Tambah slide</NuxtLink>
+        </header>
 
-        <!-- Overlay untuk teks dan button -->
-        <div
-          v-if="slide.title || slide.description || slide.buttonText"
-          class="absolute inset-0 bg-black/50 flex flex-col justify-center items-center text-center text-white px-6"
-        >
-          <h2 v-if="slide.title" class="text-2xl md:text-3xl font-bold">{{ slide.title }}</h2>
-          <p v-if="slide.description" class="mt-2 text-sm md:text-lg">{{ slide.description }}</p>
-          <a
-            v-if="slide.buttonText && slide.buttonLink"
-            :href="slide.buttonLink"
-            class="mt-4 bg-white text-black px-4 py-2 rounded-lg font-semibold"
-          >
-            {{ slide.buttonText }}
-          </a>
+        <div v-if="loading" class="md-card md-empty" role="status"><span class="md-loading" aria-hidden="true" /><span class="sr-only">Memuat slider</span></div>
+        <div v-else-if="loadError" class="md-card md-empty" role="alert">
+          <div>
+            <h2 style="margin:0 0 4px;">Slider gagal dimuat</h2>
+            <p>Periksa koneksi, lalu coba muat ulang daftar slider.</p>
+            <button type="button" class="md-tonal-button" style="margin-top:8px;" @click="fetchSlides">Coba lagi</button>
+          </div>
         </div>
-      </div>
+        <template v-else>
+          <div v-if="slides.length === 0" class="md-card md-empty">
+            <div><h2 style="margin:0 0 4px;">Belum ada slide</h2><p>Tambahkan slide pertama untuk website.</p><NuxtLink to="/dashboard/slider/add" class="md-tonal-button" style="margin-top:8px;">Tambah slide</NuxtLink></div>
+          </div>
+          <template v-else>
+          <section class="md-card" style="position:relative;height:360px;overflow:hidden;margin-bottom:16px;background:#202124;">
+            <div v-for="(slide, index) in slides" :key="slide.id" :aria-hidden="index !== currentIndex" style="position:absolute;inset:0;transition:opacity 220ms ease;" :style="{ opacity: index === currentIndex ? 1 : 0 }">
+              <img v-if="slide.imageURL" :src="slide.imageURL" :alt="slide.title || 'Slide'" width="1280" height="360" style="width:100%;height:100%;object-fit:cover;" />
+              <div style="position:absolute;inset:0;background:linear-gradient(90deg,rgba(29,27,32,.88),rgba(29,27,32,.56));display:flex;align-items:center;padding:32px;color:white;">
+                <div style="max-width:560px;"><h2 style="font-size:clamp(26px,5vw,44px);margin:0;">{{ slide.title }}</h2><p v-if="slide.description">{{ slide.description }}</p></div>
+              </div>
+            </div>
+            <div v-if="slides.length > 1" style="position:absolute;z-index:2;inset:50% 8px auto;transform:translateY(-50%);display:flex;justify-content:space-between;pointer-events:none;">
+              <button type="button" class="md-icon-button" aria-label="Slide sebelumnya" style="background:var(--md-surface);pointer-events:auto;" @click="showSlide(currentIndex - 1)"><Icon name="tabler:chevron-left" size="22" aria-hidden="true" /></button>
+              <button type="button" class="md-icon-button" aria-label="Slide berikutnya" style="background:var(--md-surface);pointer-events:auto;" @click="showSlide(currentIndex + 1)"><Icon name="tabler:chevron-right" size="22" aria-hidden="true" /></button>
+            </div>
+            <div v-if="slides.length > 1" role="group" aria-label="Pilih slide" style="position:absolute;z-index:2;bottom:8px;left:50%;transform:translateX(-50%);display:flex;gap:2px;">
+              <button v-for="(_, index) in slides" :key="index" type="button" :aria-label="`Tampilkan slide ${index + 1}`" :aria-current="index === currentIndex ? 'true' : undefined" @click="showSlide(index)" style="width:44px;height:44px;display:grid;place-items:center;border:0;background:transparent;">
+                <span aria-hidden="true" style="width:12px;height:12px;border-radius:50%;background:white;" :style="{ opacity: index === currentIndex ? 1 : .45 }"></span>
+              </button>
+            </div>
+            <p aria-live="polite" aria-atomic="true" style="position:absolute;z-index:2;right:16px;bottom:16px;margin:0;color:white;text-shadow:0 1px 3px #000;">Slide {{ currentIndex + 1 }} dari {{ slides.length }}</p>
+          </section>
 
-      <!-- Bullet navigation -->
-      <div class="absolute bottom-5 left-1/2 transform -translate-x-1/2 flex space-x-2">
-        <button
-          v-for="(_, index) in slides.length"
-          :key="index"
-          @click="goToSlide(index)"
-          class="w-3 h-3 rounded-full"
-          :class="{
-            'bg-white': currentIndex === index,
-            'bg-gray-400': currentIndex !== index,
-          }"
-        />
+          <section class="md-card">
+            <ul class="md-list">
+              <li v-for="slide in slides" :key="slide.id" class="md-list-item">
+                <img :src="slide.imageURL || '/icon.png'" :alt="slide.title || 'Slider'" style="width:72px;height:72px;object-fit:cover;border-radius:12px;" />
+                <div class="md-list-item-copy"><div class="md-list-item-title">{{ slide.title || "Slide tanpa judul" }}</div><div class="md-list-item-subtitle">{{ slide.description || "Tanpa deskripsi" }}</div></div>
+                <button type="button" class="md-icon-button-destructive" aria-label="Hapus slide" @click="askDelete(slide)"><Icon name="tabler:trash" size="20" /></button>
+              </li>
+            </ul>
+          </section>
+          </template>
+        </template>
       </div>
-    </div>
-
-    <!-- Manage Slides Section -->
-    <div class="flex justify-between mb-6">
-      <h1 class="text-2xl font-bold">Manage Slides</h1>
-      <nuxt-link to="/dashboard/slider/add" class="bg-green-600 text-white px-4 py-2 rounded-full">
-        Add New Slide
-      </nuxt-link>
-    </div>
-
-    <div class="space-y-4">
-      <div
-        v-for="slide in slides"
-        :key="slide.id"
-        class="flex justify-between items-center p-4 bg-gray-100 rounded-lg"
-      >
-        <div>
-          <h2 class="text-xl font-semibold">{{ slide.title }}</h2>
-          <p>{{ slide.description }}</p>
-          <img v-if="slide.imageURL" :src="slide.imageURL" :alt="slide.title" class="mt-2 w-32 h-auto" />
-        </div>
-        <button
-          @click="handleDelete(slide.id)"
-          class="bg-red-500 text-white px-4 py-2 rounded-lg"
-        >
-          Delete
-        </button>
-      </div>
-    </div>
+    </main>
+    <ConfirmDialog :open="dialogOpen" title="Hapus slide?" :message="pendingDelete ? `Slide “${pendingDelete.title || 'Tanpa judul'}” akan dihapus permanen.` : ''" @confirm="deleteSlide" @cancel="dialogOpen = false" />
+    <AppSnackbar :visible="snackbar.visible" :message="snackbar.message" />
   </div>
 </template>
