@@ -1,6 +1,7 @@
 import { readBody, createError } from "h3";
 import admin from "firebase-admin";
 import { requireAdmin } from "../../../utils/admin-auth";
+import { recordAdminAuditLog } from "../../../utils/audit-log";
 import {
   requireText,
   requirePrice,
@@ -11,7 +12,7 @@ import {
 } from "../../../utils/product-validation";
 
 export default defineEventHandler(async (event) => {
-  await requireAdmin(event);
+  const adminUser = await requireAdmin(event);
   const body = await readBody(event);
 
   const name = requireText(body.name, "Nama produk", 200);
@@ -55,5 +56,13 @@ export default defineEventHandler(async (event) => {
   };
 
   const docRef = await db.collection("products").add(data);
+  await recordAdminAuditLog({
+    action: "create",
+    resource: "product",
+    resourceId: docRef.id,
+    adminUid: adminUser.uid,
+    adminEmail: adminUser.email,
+    details: { name },
+  });
   return { success: true, id: docRef.id, product: { id: docRef.id, ...data } };
 });

@@ -1,9 +1,10 @@
 import { readBody, createError, getRouterParam } from "h3";
 import admin from "firebase-admin";
 import { requireAdmin } from "../../../utils/admin-auth";
+import { recordAdminAuditLog } from "../../../utils/audit-log";
 
 export default defineEventHandler(async (event) => {
-  await requireAdmin(event);
+  const adminUser = await requireAdmin(event);
 
   const id = getRouterParam(event, "id");
   if (!id) {
@@ -43,5 +44,13 @@ export default defineEventHandler(async (event) => {
   }
 
   await docRef.update(updates);
+  await recordAdminAuditLog({
+    action: "update",
+    resource: "slider",
+    resourceId: id,
+    adminUid: adminUser.uid,
+    adminEmail: adminUser.email,
+    details: updates,
+  });
   return { success: true, id, slide: { id, ...existing.data(), ...updates } };
 });

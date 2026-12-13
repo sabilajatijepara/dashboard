@@ -1,6 +1,7 @@
 import { readBody, createError } from "h3";
 import admin from "firebase-admin";
 import { requireAdmin } from "../../../utils/admin-auth";
+import { recordAdminAuditLog } from "../../../utils/audit-log";
 import {
   requireText,
   requirePrice,
@@ -11,7 +12,7 @@ import {
 } from "../../../utils/product-validation";
 
 export default defineEventHandler(async (event) => {
-  await requireAdmin(event);
+  const adminUser = await requireAdmin(event);
   const id = event.context.params?.id;
   if (!id) throw createError({ statusCode: 400, statusMessage: "ID produk wajib diisi" });
 
@@ -58,5 +59,13 @@ export default defineEventHandler(async (event) => {
   };
 
   await docRef.update(data);
+  await recordAdminAuditLog({
+    action: "update",
+    resource: "product",
+    resourceId: id,
+    adminUid: adminUser.uid,
+    adminEmail: adminUser.email,
+    details: { name },
+  });
   return { success: true, id, product: { id, ...data } };
 });

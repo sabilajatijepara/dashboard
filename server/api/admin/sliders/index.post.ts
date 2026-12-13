@@ -1,10 +1,11 @@
 import { readBody, createError } from "h3";
 import admin from "firebase-admin";
 import { requireAdmin } from "../../../utils/admin-auth";
+import { recordAdminAuditLog } from "../../../utils/audit-log";
 import { requireText, requireImageUrls } from "../../../utils/product-validation";
 
 export default defineEventHandler(async (event) => {
-  await requireAdmin(event);
+  const adminUser = await requireAdmin(event);
   const body = await readBody(event);
   const title = typeof body.title === "string" ? body.title.trim() : "";
   const description = typeof body.description === "string" ? body.description.trim() : "";
@@ -31,6 +32,14 @@ export default defineEventHandler(async (event) => {
     buttonText,
     buttonLink,
     order: Date.now(),
+  });
+  await recordAdminAuditLog({
+    action: "create",
+    resource: "slider",
+    resourceId: docRef.id,
+    adminUid: adminUser.uid,
+    adminEmail: adminUser.email,
+    details: { title: title || null },
   });
   return { success: true, id: docRef.id };
 });

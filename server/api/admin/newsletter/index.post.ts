@@ -1,11 +1,12 @@
 import { readBody, createError } from "h3";
 import admin from "firebase-admin";
 import { requireAdmin } from "../../../utils/admin-auth";
+import { recordAdminAuditLog } from "../../../utils/audit-log";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export default defineEventHandler(async (event) => {
-  await requireAdmin(event);
+  const adminUser = await requireAdmin(event);
 
   const body = await readBody(event);
   const email = String(body?.email || "").trim().toLowerCase();
@@ -27,6 +28,15 @@ export default defineEventHandler(async (event) => {
     active: true,
     source,
     createdAt: admin.firestore.FieldValue.serverTimestamp(),
+  });
+
+  await recordAdminAuditLog({
+    action: "create",
+    resource: "newsletter",
+    resourceId: docRef.id,
+    adminUid: adminUser.uid,
+    adminEmail: adminUser.email,
+    details: { email, source },
   });
 
   return {

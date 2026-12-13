@@ -55,6 +55,8 @@ export default defineNuxtConfig({
     },
     BLOGGER_API_KEY: process.env.NUXT_BLOGGER_API_KEY, // Private (hanya di server)
     BLOGGER_ID: process.env.NUXT_BLOGGER_ID, // Private
+    cloudinaryApiKey: process.env.CLOUDINARY_API_KEY || "",
+    cloudinaryApiSecret: process.env.CLOUDINARY_API_SECRET || "",
     // Jika perlu, tambahkan public runtime config
     public: {
       BLOGGER_ID: process.env.NUXT_BLOGGER_ID,
