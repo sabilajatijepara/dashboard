@@ -7,9 +7,7 @@ import { getCloudinaryImageUrl } from "../../../utils/cloudinary";
 
 const PAGE_SIZE = 20;
 const getDb = useFirebaseDb();
-const getAuth = useFirebaseAuth();
 const { request } = useAdminApi();
-const router = useRouter();
 const products = ref([]);
 const loading = ref(true);
 const loadError = ref(false);
@@ -159,13 +157,6 @@ const deleteProduct = async () => {
   }
 };
 
-const keluar = async () => {
-  const auth = await getAuth();
-  const { signOut } = await import("firebase/auth");
-  await signOut(auth);
-  router.push("/");
-};
-
 const formatPrice = (price) => new Intl.NumberFormat("id-ID", {
   style: "currency", currency: "IDR", maximumFractionDigits: 0,
 }).format(price);
@@ -188,7 +179,6 @@ onMounted(fetchProducts);
             </p>
           </div>
           <div style="display:flex;gap:8px;">
-            <button type="button" class="md-icon-button" aria-label="Keluar" @click="keluar"><Icon name="tabler:logout" size="22" /></button>
             <NuxtLink to="/dashboard/products/add" class="md-filled-button"><Icon name="tabler:plus" size="20" /> Tambah produk</NuxtLink>
           </div>
         </header>

@@ -88,8 +88,7 @@ export default defineNuxtConfig({
     display: 'swap',
     base64: true,
     families: {
-      "Plus+Jakarta+Sans": true,
-      Poppins: true,
+      Roboto: [400, 500, 700],
     },
   },
   

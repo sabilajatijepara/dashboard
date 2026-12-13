@@ -4,7 +4,14 @@
     <p>{{ message }}</p>
     <div class="md-dialog-actions">
       <button type="button" class="md-text-button" @click="$emit('cancel')">{{ cancelText }}</button>
-      <button type="button" class="md-danger-button" @click="$emit('confirm')">{{ confirmText }}</button>
+      <button
+        type="button"
+        class="md-text-button"
+        style="color: var(--md-sys-color-error);"
+        @click="$emit('confirm')"
+      >
+        {{ confirmText }}
+      </button>
     </div>
   </dialog>
 </template>

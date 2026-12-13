@@ -22,6 +22,16 @@ service cloud.firestore {
       allow create, update, delete: if isAdmin();
     }
 
+    match /newsletters/{document=**} {
+      allow read, update, delete: if isAdmin();
+      allow create: if request.resource.data.keys().hasAll(['email'])
+        && request.resource.data.keys().size() <= 6
+        && request.resource.data.email is string
+        && request.resource.data.email.size() >= 5
+        && request.resource.data.email.size() <= 254
+        && request.resource.data.email.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$');
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }

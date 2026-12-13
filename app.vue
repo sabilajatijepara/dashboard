@@ -3,12 +3,14 @@
 </template>
 
 <script setup>
+useTheme();
+
 useHead({
   link: [
     { rel: "icon", href: "/favicon.ico" },
   ],
   htmlAttrs: {
-      lang: 'id'
+    lang: "id",
   },
 });
 </script>
