@@ -36,6 +36,7 @@ const file = ref([]);
 const progress = ref(0);
 
 const selectedCategories = ref([]);
+const variants = ref([]);
 
 // Fungsi untuk mengubah nama jadi slug
 const generateSlug = (text) => {
@@ -83,6 +84,7 @@ const fetchProduct = async (id) => {
       desc_en.value = productData.desc_en || "";
       selectedCategories.value = productData.categories;
       uploadedImages.value = productData.imageURL || [];
+      variants.value = productData.variants || [];
     } else {
       console.error("Produk tidak ditemukan.");
       router.push("/dashboard/products");
@@ -224,6 +226,7 @@ const handleSubmit = async () => {
       desc_en: desc_en.value,
       categories: selectedCategoryNames,
       imageURL: uploadedImages.value,
+      variants: variants.value,
       },
     });
     alert("Product updated successfully!");
@@ -294,6 +297,7 @@ onMounted(() => {
             </div>
             <p v-if="error" class="md-field-error" role="alert">{{ error }}</p>
           </div>
+          <ProductVariantsEditor v-model="variants" :product-images="uploadedImages" />
           <div style="display:flex;justify-content:flex-end;gap:8px;">
             <button type="button" class="md-text-button" @click="router.back">Batal</button>
             <button type="submit" class="md-filled-button" :disabled="isUploading">Simpan perubahan</button>

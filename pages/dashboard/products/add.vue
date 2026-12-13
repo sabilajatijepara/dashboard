@@ -18,6 +18,7 @@ const selectedCategories = ref([]); // Array kategori terpilih
 
 const name_en = ref("");
 const desc_en = ref("");
+const variants = ref([]);
 
 // Data kategori
 const isLoading = ref(true);
@@ -172,6 +173,7 @@ const handleSubmit = async () => {
       desc_en: desc_en.value,
       categories: selectedCategories.value,
       imageURL: uploadResult.value,
+      variants: variants.value,
       },
     });
     alert("Product added successfully!");
@@ -224,6 +226,7 @@ onMounted(() => {
             <button type="button" class="md-tonal-button" style="margin-top:12px;" @click="uploadImage" :disabled="isUploading"><span v-if="isUploading" class="md-loading" /> <span v-else>Unggah gambar</span></button>
             <p v-if="error" class="md-field-error" role="alert">{{ error }}</p>
           </div>
+          <ProductVariantsEditor v-model="variants" :product-images="uploadResult" />
           <div style="display:flex;justify-content:flex-end;gap:8px;">
             <button type="button" class="md-text-button" @click="router.back">Batal</button>
             <button type="submit" class="md-filled-button" :disabled="uploadResult.length === 0 || isUploading">Simpan produk</button>

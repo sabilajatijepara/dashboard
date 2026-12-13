@@ -56,3 +56,66 @@ export function createSlug(value: string) {
     .replace(/\s+/g, "-")
     .replace(/--+/g, "-");
 }
+
+export interface ProductVariant {
+  id: string;
+  label: string;
+  label_en: string;
+  price: number;
+  sku?: string;
+  imageURL?: string;
+  inStock: boolean;
+}
+
+export function optionalVariants(value: unknown): ProductVariant[] {
+  if (value === undefined || value === null) return [];
+  if (!Array.isArray(value)) {
+    throw createError({ statusCode: 400, statusMessage: "Format varian produk tidak valid" });
+  }
+
+  const usedIds = new Set<string>();
+  return value.map((raw, index) => {
+    if (!raw || typeof raw !== "object") {
+      throw createError({ statusCode: 400, statusMessage: `Varian #${index + 1} tidak valid` });
+    }
+    const item = raw as Record<string, unknown>;
+    const label = requireText(item.label, `Label varian #${index + 1}`, 120);
+    const label_en =
+      typeof item.label_en === "string" && item.label_en.trim()
+        ? item.label_en.trim().slice(0, 120)
+        : label;
+    const price = requirePrice(item.price);
+    const sku = typeof item.sku === "string" ? item.sku.trim().slice(0, 60) : "";
+
+    let imageURL = "";
+    if (typeof item.imageURL === "string" && item.imageURL.trim()) {
+      const candidate = item.imageURL.trim();
+      try {
+        const parsed = new URL(candidate);
+        if (parsed.protocol !== "https:") throw new Error("Protocol must be https");
+        imageURL = candidate;
+      } catch {
+        throw createError({ statusCode: 400, statusMessage: `URL gambar varian #${index + 1} tidak valid` });
+      }
+    }
+
+    const baseId =
+      typeof item.id === "string" && item.id.trim()
+        ? createSlug(item.id)
+        : createSlug(label) || `var-${index + 1}`;
+    let id = baseId;
+    let counter = 2;
+    while (usedIds.has(id)) id = `${baseId}-${counter++}`;
+    usedIds.add(id);
+
+    return {
+      id,
+      label,
+      label_en,
+      price,
+      ...(sku ? { sku } : {}),
+      ...(imageURL ? { imageURL } : {}),
+      inStock: item.inStock !== false,
+    };
+  });
+}

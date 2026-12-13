@@ -7,6 +7,7 @@ import {
   requireStringArray,
   requireImageUrls,
   createSlug,
+  optionalVariants,
 } from "../../../utils/product-validation";
 
 export default defineEventHandler(async (event) => {
@@ -21,7 +22,10 @@ export default defineEventHandler(async (event) => {
   const desc_en = requireText(body.desc_en, "Deskripsi Inggris", 5000);
   const categories = requireStringArray(body.categories, "Kategori");
   const imageURL = requireImageUrls(body.imageURL);
-  const price = requirePrice(body.price);
+  const variants = optionalVariants(body.variants);
+  const price = variants.length > 0
+    ? Math.min(...variants.map((v) => v.price))
+    : requirePrice(body.price);
 
   const db = admin.firestore();
   const docRef = db.collection("products").doc(id);
@@ -50,6 +54,7 @@ export default defineEventHandler(async (event) => {
     desc_en,
     categories,
     imageURL,
+    variants,
   };
 
   await docRef.update(data);
