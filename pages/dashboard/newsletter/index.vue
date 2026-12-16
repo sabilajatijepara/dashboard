@@ -17,6 +17,7 @@ const subscribers = ref<NewsletterSubscriber[]>([]);
 const loading = ref(true);
 const loadError = ref(false);
 const search = ref("");
+const statusFilter = ref<"all" | "active" | "inactive">("all");
 const currentPage = ref(0);
 const snackbar = ref({ visible: false, message: "" });
 const pendingDelete = ref<NewsletterSubscriber | null>(null);
@@ -56,14 +57,19 @@ const fetchSubscribers = async () => {
   }
 };
 
+const activeCount = computed(() => subscribers.value.filter((item) => !isInactive(item.status)).length);
+const inactiveCount = computed(() => subscribers.value.filter((item) => isInactive(item.status)).length);
+
 const filteredSubscribers = computed(() => {
   const term = search.value.trim().toLowerCase();
-  if (!term) return subscribers.value;
-  return subscribers.value.filter((item) =>
-    [item.email, item.source, item.status]
+  return subscribers.value.filter((item) => {
+    if (statusFilter.value === "active" && isInactive(item.status)) return false;
+    if (statusFilter.value === "inactive" && !isInactive(item.status)) return false;
+    if (!term) return true;
+    return [item.email, item.source, item.status]
       .filter(Boolean)
-      .some((value) => String(value).toLowerCase().includes(term))
-  );
+      .some((value) => String(value).toLowerCase().includes(term));
+  });
 });
 
 const pageCount = computed(() => Math.max(1, Math.ceil(filteredSubscribers.value.length / PAGE_SIZE)));
@@ -73,7 +79,7 @@ const visibleSubscribers = computed(() => {
   return filteredSubscribers.value.slice(start, start + PAGE_SIZE);
 });
 
-watch(search, () => {
+watch([search, statusFilter], () => {
   currentPage.value = 0;
 });
 
@@ -236,18 +242,64 @@ onMounted(fetchSubscribers);
           </div>
         </header>
 
-        <div class="md-search" style="margin-bottom:16px;">
-          <Icon name="tabler:search" size="20" aria-hidden="true" />
-          <input
-            v-model="search"
-            type="search"
-            aria-label="Cari email newsletter"
-            placeholder="Cari alamat email atau sumber"
-          />
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+          <div class="md-search" style="margin-bottom:0;">
+            <Icon name="tabler:search" size="18" aria-hidden="true" />
+            <input
+              v-model="search"
+              type="search"
+              aria-label="Cari email newsletter"
+              placeholder="Cari alamat email atau sumber..."
+            />
+            <button
+              v-if="search"
+              type="button"
+              class="md-icon-button"
+              style="width:32px;height:32px;"
+              aria-label="Hapus pencarian"
+              @click="search = ''"
+            >
+              <Icon name="tabler:x" size="16" aria-hidden="true" />
+            </button>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter status email">
+            <button
+              type="button"
+              class="md-chip"
+              :class="statusFilter === 'all' ? 'md-chip-tonal' : ''"
+              style="cursor:pointer;"
+              @click="statusFilter = 'all'"
+            >
+              Semua ({{ subscribers.length }})
+            </button>
+            <button
+              type="button"
+              class="md-chip"
+              :class="statusFilter === 'active' ? 'md-chip-tonal' : ''"
+              style="cursor:pointer;"
+              @click="statusFilter = 'active'"
+            >
+              Aktif ({{ activeCount }})
+            </button>
+            <button
+              type="button"
+              class="md-chip"
+              :class="statusFilter === 'inactive' ? 'md-chip-error' : ''"
+              style="cursor:pointer;"
+              @click="statusFilter = 'inactive'"
+            >
+              Berhenti ({{ inactiveCount }})
+            </button>
+          </div>
         </div>
 
-        <div v-if="loading" class="md-card md-empty" role="status">
-          <span class="md-loading" aria-hidden="true" />
+        <div v-if="loading" class="md-card p-4 space-y-3" role="status">
+          <div v-for="n in 4" :key="n" class="flex items-center justify-between gap-4">
+            <div class="sj-skeleton h-4 w-56" />
+            <div class="sj-skeleton h-6 w-16 rounded-full" />
+            <div class="sj-skeleton h-4 w-24 hidden sm:block" />
+          </div>
           <span class="sr-only">Memuat daftar email newsletter</span>
         </div>
 

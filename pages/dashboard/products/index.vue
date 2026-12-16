@@ -169,8 +169,8 @@ onMounted(fetchProducts);
   <div class="dashboard-shell">
     <NavBarDash />
     <main class="dashboard-main">
-      <div class="md-page">
-        <header class="md-page-header">
+      <div class="md-page space-y-5">
+        <header class="md-page-header" style="margin-bottom:0;">
           <div>
             <h1 class="md-page-title">Produk</h1>
             <p class="md-page-subtitle">
@@ -179,16 +179,36 @@ onMounted(fetchProducts);
             </p>
           </div>
           <div style="display:flex;gap:8px;">
-            <NuxtLink to="/dashboard/products/add" class="md-filled-button"><Icon name="tabler:plus" size="20" /> Tambah produk</NuxtLink>
+            <NuxtLink to="/dashboard/products/add" class="md-filled-button"><Icon name="tabler:plus" size="18" /> Tambah produk</NuxtLink>
           </div>
         </header>
 
-        <div class="md-search" style="margin-bottom:16px;">
-          <Icon name="tabler:search" size="20" aria-hidden="true" />
-          <input v-model="search" type="search" aria-label="Cari produk" placeholder="Cari nama atau kategori" />
+        <div class="md-search">
+          <Icon name="tabler:search" size="18" aria-hidden="true" />
+          <input v-model="search" type="search" aria-label="Cari produk" placeholder="Cari nama atau kategori produk..." />
+          <button
+            v-if="search"
+            type="button"
+            class="md-icon-button"
+            style="width:32px;height:32px;"
+            aria-label="Hapus pencarian"
+            @click="search = ''"
+          >
+            <Icon name="tabler:x" size="16" aria-hidden="true" />
+          </button>
         </div>
 
-        <div v-if="loading" class="md-card md-empty" role="status"><span class="md-loading" aria-hidden="true" /><span class="sr-only">Memuat produk</span></div>
+        <div v-if="loading" class="md-card p-4 space-y-3" role="status">
+          <div v-for="n in 4" :key="n" class="flex items-center gap-4">
+            <div class="sj-skeleton w-14 h-14 rounded-xl shrink-0" />
+            <div class="flex-1 space-y-2">
+              <div class="sj-skeleton h-4 w-48" />
+              <div class="sj-skeleton h-3 w-28" />
+            </div>
+            <div class="sj-skeleton h-4 w-24 hidden sm:block" />
+          </div>
+          <span class="sr-only">Memuat produk</span>
+        </div>
         <div v-else-if="loadError" class="md-card md-empty" role="alert">
           <div>
             <h2 style="margin:0 0 4px;">Produk gagal dimuat</h2>
@@ -224,7 +244,18 @@ onMounted(fetchProducts);
                   </div>
                 </td>
                 <td><strong>{{ formatPrice(product.price) }}</strong></td>
-                <td>{{ product.categories?.join(", ") || "Tanpa kategori" }}</td>
+                <td>
+                  <div class="flex flex-wrap gap-1.5">
+                    <span
+                      v-for="cat in (product.categories?.length ? product.categories : ['Tanpa kategori'])"
+                      :key="cat"
+                      class="md-chip"
+                      :class="product.categories?.length ? 'md-chip-tonal' : ''"
+                    >
+                      {{ cat }}
+                    </span>
+                  </div>
+                </td>
                 <td style="text-align:right;">
                   <NuxtLink :to="`/dashboard/products/edit/${product.id}`" class="md-icon-button" :aria-label="`Edit ${product.name}`" style="text-decoration:none;"><Icon name="tabler:pencil" size="20" aria-hidden="true" /></NuxtLink>
                   <button type="button" class="md-icon-button-destructive" :aria-label="`Hapus ${product.name}`" @click="askDelete(product)"><Icon name="tabler:trash" size="20" aria-hidden="true" /></button>

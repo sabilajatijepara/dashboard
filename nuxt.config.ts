@@ -91,6 +91,7 @@ export default defineNuxtConfig({
     base64: true,
     families: {
       Roboto: [400, 500, 700],
+      'Plus Jakarta Sans': [400, 500, 600, 700],
     },
   },
   

@@ -159,8 +159,17 @@ onMounted(fetchSlides);
           </NuxtLink>
         </header>
 
-        <div v-if="loading" class="md-card md-empty" role="status">
-          <span class="md-loading" aria-hidden="true" />
+        <div v-if="loading" class="space-y-4" role="status">
+          <div class="sj-skeleton w-full h-[320px] rounded-3xl" />
+          <div class="md-card p-4 space-y-3">
+            <div v-for="n in 3" :key="n" class="flex items-center gap-4">
+              <div class="sj-skeleton w-16 h-16 rounded-xl shrink-0" />
+              <div class="flex-1 space-y-2">
+                <div class="sj-skeleton h-4 w-48" />
+                <div class="sj-skeleton h-3 w-72 max-w-full" />
+              </div>
+            </div>
+          </div>
           <span class="sr-only">Memuat slider</span>
         </div>
         <div v-else-if="loadError" class="md-card md-empty" role="alert">
@@ -179,7 +188,7 @@ onMounted(fetchSlides);
             </div>
           </div>
           <template v-else>
-            <section class="md-card" style="position:relative;height:360px;overflow:hidden;margin-bottom:16px;background:#202124;">
+            <section class="md-card rounded-3xl" style="position:relative;height:360px;overflow:hidden;margin-bottom:16px;background:#1c1917;">
               <div
                 v-for="(slide, index) in slides"
                 :key="slide.id"
@@ -205,11 +214,11 @@ onMounted(fetchSlides);
                   </div>
                 </div>
               </div>
-              <div v-if="slides.length > 1" style="position:absolute;z-index:2;inset:50% 8px auto;transform:translateY(-50%);display:flex;justify-content:space-between;pointer-events:none;">
-                <button type="button" class="md-icon-button" aria-label="Slide sebelumnya" style="background:var(--md-surface);pointer-events:auto;" @click="showSlide(currentIndex - 1)">
+              <div v-if="slides.length > 1" style="position:absolute;z-index:2;inset:50% 12px auto;transform:translateY(-50%);display:flex;justify-content:space-between;pointer-events:none;">
+                <button type="button" class="md-icon-button liquid-glass-dark" aria-label="Slide sebelumnya" style="color:white;border-radius:9999px;pointer-events:auto;" @click="showSlide(currentIndex - 1)">
                   <Icon name="tabler:chevron-left" size="22" aria-hidden="true" />
                 </button>
-                <button type="button" class="md-icon-button" aria-label="Slide berikutnya" style="background:var(--md-surface);pointer-events:auto;" @click="showSlide(currentIndex + 1)">
+                <button type="button" class="md-icon-button liquid-glass-dark" aria-label="Slide berikutnya" style="color:white;border-radius:9999px;pointer-events:auto;" @click="showSlide(currentIndex + 1)">
                   <Icon name="tabler:chevron-right" size="22" aria-hidden="true" />
                 </button>
               </div>
@@ -236,7 +245,10 @@ onMounted(fetchSlides);
                     style="object-fit:cover;border-radius:8px;"
                   />
                   <div class="md-list-item-copy">
-                    <div class="md-list-item-title">{{ slide.title || "Slide tanpa judul" }}</div>
+                    <div class="flex items-center gap-2">
+                      <span class="md-chip md-chip-tonal" style="height:22px;font-size:11px;padding:0 8px;">#{{ index + 1 }}</span>
+                      <div class="md-list-item-title">{{ slide.title || "Slide tanpa judul" }}</div>
+                    </div>
                     <div class="md-list-item-subtitle">{{ slide.description || "Tanpa deskripsi" }}</div>
                   </div>
                   <div style="display:flex;align-items:center;">

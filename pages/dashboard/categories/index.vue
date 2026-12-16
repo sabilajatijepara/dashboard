@@ -104,7 +104,16 @@ onMounted(fetchCategories);
         </form>
 
         <section class="md-card">
-          <div v-if="loading" class="md-empty" role="status"><span class="md-loading" aria-hidden="true" /><span class="sr-only">Memuat kategori</span></div>
+          <div v-if="loading" class="p-4 space-y-3" role="status">
+            <div v-for="n in 4" :key="n" class="flex items-center gap-4">
+              <div class="sj-skeleton w-11 h-11 rounded-xl shrink-0" />
+              <div class="flex-1 space-y-2">
+                <div class="sj-skeleton h-4 w-40" />
+                <div class="sj-skeleton h-3 w-24" />
+              </div>
+            </div>
+            <span class="sr-only">Memuat kategori</span>
+          </div>
           <div v-else-if="loadError" class="md-empty" role="alert">
             <div>
               <h2 style="margin:0 0 4px;">Kategori gagal dimuat</h2>
@@ -126,8 +135,13 @@ onMounted(fetchCategories);
                 </div>
               </template>
               <template v-else>
-                <div style="width:48px;height:48px;border-radius:16px;background:var(--md-secondary-container);display:grid;place-items:center;"><Icon name="tabler:category" size="22" /></div>
-                <div class="md-list-item-copy"><div class="md-list-item-title">{{ category.name }}</div><div class="md-list-item-subtitle">Slug: {{ category.slug }}</div></div>
+                <div style="width:44px;height:44px;border-radius:12px;background:var(--md-primary-container);color:var(--md-on-primary-container);display:grid;place-items:center;"><Icon name="tabler:category" size="20" /></div>
+                <div class="md-list-item-copy">
+                  <div class="md-list-item-title">{{ category.name }}</div>
+                  <div class="mt-1">
+                    <span class="md-chip" style="height:24px;font-size:11px;padding:0 10px;">/{{ category.slug }}</span>
+                  </div>
+                </div>
                 <div>
                   <button type="button" class="md-icon-button" aria-label="Edit kategori" @click="handleEditCategory(category)"><Icon name="tabler:pencil" size="20" /></button>
                   <button type="button" class="md-icon-button-destructive" aria-label="Hapus kategori" @click="askDelete(category)"><Icon name="tabler:trash" size="20" /></button>
