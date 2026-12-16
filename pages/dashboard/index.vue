@@ -18,6 +18,7 @@ const quickActions = [
   { label: "Tambah slide beranda", to: "/dashboard/slider/add", icon: "tabler:photo-plus" },
   { label: "Kelola kategori produk", to: "/dashboard/categories", icon: "tabler:category" },
   { label: "Ekspor data newsletter", to: "/dashboard/newsletter", icon: "tabler:download" },
+  { label: "Lihat audit log admin", to: "/dashboard/audit-logs", icon: "tabler:history" },
 ];
 
 const fetchStats = async () => {

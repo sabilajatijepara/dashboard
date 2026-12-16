@@ -2,6 +2,7 @@ import { readBody, createError, getRouterParam } from "h3";
 import admin from "firebase-admin";
 import { requireAdmin } from "../../../utils/admin-auth";
 import { recordAdminAuditLog } from "../../../utils/audit-log";
+import { invalidateSliderCache } from "../../../utils/firestore-cache";
 
 export default defineEventHandler(async (event) => {
   const adminUser = await requireAdmin(event);
@@ -44,6 +45,7 @@ export default defineEventHandler(async (event) => {
   }
 
   await docRef.update(updates);
+  await invalidateSliderCache();
   await recordAdminAuditLog({
     action: "update",
     resource: "slider",

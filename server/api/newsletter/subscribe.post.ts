@@ -1,5 +1,6 @@
 import { readBody, createError, getRequestIP } from "h3";
 import admin from "firebase-admin";
+import { invalidateNewsletterCache } from "../../utils/firestore-cache";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const RATE_LIMIT_MAX = 5;
@@ -65,6 +66,7 @@ export default defineEventHandler(async (event) => {
         source,
         updatedAt: admin.firestore.FieldValue.serverTimestamp(),
       });
+      await invalidateNewsletterCache();
       return { success: true, reactivated: true, message: "Email berhasil diaktifkan kembali." };
     }
     return { success: true, alreadySubscribed: true, message: "Email sudah terdaftar." };
@@ -78,6 +80,7 @@ export default defineEventHandler(async (event) => {
     createdAt: admin.firestore.FieldValue.serverTimestamp(),
   });
 
+  await invalidateNewsletterCache();
   return {
     success: true,
     id: docRef.id,

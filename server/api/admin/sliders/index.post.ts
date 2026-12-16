@@ -2,6 +2,7 @@ import { readBody, createError } from "h3";
 import admin from "firebase-admin";
 import { requireAdmin } from "../../../utils/admin-auth";
 import { recordAdminAuditLog } from "../../../utils/audit-log";
+import { invalidateSliderCache } from "../../../utils/firestore-cache";
 import { requireText, requireImageUrls } from "../../../utils/product-validation";
 
 export default defineEventHandler(async (event) => {
@@ -33,6 +34,7 @@ export default defineEventHandler(async (event) => {
     buttonLink,
     order: Date.now(),
   });
+  await invalidateSliderCache();
   await recordAdminAuditLog({
     action: "create",
     resource: "slider",

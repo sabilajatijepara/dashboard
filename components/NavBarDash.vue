@@ -150,6 +150,7 @@ const menus = [
   { name: "Kategori", link: "/dashboard/categories", icon: "tabler:category" },
   { name: "Slider", link: "/dashboard/slider", icon: "tabler:slideshow" },
   { name: "Newsletter", shortName: "Email", link: "/dashboard/newsletter", icon: "tabler:mail" },
+  { name: "Audit Log", shortName: "Log", link: "/dashboard/audit-logs", icon: "tabler:history" },
 ];
 
 const isActive = (link) => {

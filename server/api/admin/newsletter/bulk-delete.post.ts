@@ -2,6 +2,7 @@ import { readBody, createError } from "h3";
 import admin from "firebase-admin";
 import { requireAdmin } from "../../../utils/admin-auth";
 import { recordAdminAuditLog } from "../../../utils/audit-log";
+import { invalidateNewsletterCache } from "../../../utils/firestore-cache";
 
 const MAX_BULK_DELETE = 100;
 
@@ -35,6 +36,7 @@ export default defineEventHandler(async (event) => {
   }
   await batch.commit();
 
+  await invalidateNewsletterCache();
   await recordAdminAuditLog({
     action: "bulk_delete",
     resource: "newsletter",

@@ -2,6 +2,7 @@ import { readBody, createError } from "h3";
 import admin from "firebase-admin";
 import { requireAdmin } from "../../../utils/admin-auth";
 import { recordAdminAuditLog } from "../../../utils/audit-log";
+import { invalidateCategoryCache } from "../../../utils/firestore-cache";
 import { requireText, createSlug } from "../../../utils/product-validation";
 
 export default defineEventHandler(async (event) => {
@@ -16,6 +17,7 @@ export default defineEventHandler(async (event) => {
   if (!existing.empty) throw createError({ statusCode: 409, statusMessage: "Kategori sudah ada" });
 
   const docRef = await db.collection("categories").add({ name, slug });
+  await invalidateCategoryCache();
   await recordAdminAuditLog({
     action: "create",
     resource: "category",

@@ -2,6 +2,7 @@ import { createError, getRouterParam } from "h3";
 import admin from "firebase-admin";
 import { requireAdmin } from "../../../utils/admin-auth";
 import { recordAdminAuditLog } from "../../../utils/audit-log";
+import { invalidateNewsletterCache } from "../../../utils/firestore-cache";
 
 export default defineEventHandler(async (event) => {
   const adminUser = await requireAdmin(event);
@@ -28,5 +29,6 @@ export default defineEventHandler(async (event) => {
     adminEmail: adminUser.email,
     details: { email: existing.data()?.email || null },
   });
+  await invalidateNewsletterCache();
   return { success: true, id };
 });

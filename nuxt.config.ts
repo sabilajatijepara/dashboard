@@ -57,6 +57,8 @@ export default defineNuxtConfig({
     BLOGGER_ID: process.env.NUXT_BLOGGER_ID, // Private
     cloudinaryApiKey: process.env.CLOUDINARY_API_KEY || "",
     cloudinaryApiSecret: process.env.CLOUDINARY_API_SECRET || "",
+    sbjatiRevalidateUrl: process.env.SBJATI_REVALIDATE_URL || "",
+    sbjatiRevalidateToken: process.env.SBJATI_REVALIDATE_TOKEN || "",
     // Jika perlu, tambahkan public runtime config
     public: {
       BLOGGER_ID: process.env.NUXT_BLOGGER_ID,

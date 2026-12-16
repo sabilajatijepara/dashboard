@@ -1,22 +1,32 @@
 import admin from "firebase-admin";
+import { cachedFirestore, setPublicCacheHeaders } from "../../utils/firestore-cache";
 
 export default defineEventHandler(async (event) => {
   try {
-    const { id } = event.context.params; // Mendapatkan ID produk dari URL
-    const db = admin.firestore();
-    const productDoc = await db.collection("products").doc(id).get();
+    const id = event.context.params?.id;
+    if (!id) {
+      return { success: false, error: "Product ID is required" };
+    }
 
-    if (!productDoc.exists) {
+    const db = admin.firestore();
+    const result = await cachedFirestore(`products:detail:${id}`, 3600, async () => {
+      const productDoc = await db.collection("products").doc(id).get();
+      if (!productDoc.exists) {
+        return null;
+      }
+      return {
+        id: productDoc.id,
+        ...productDoc.data(),
+      };
+    });
+
+    if (!result) {
       return { success: false, error: "Product not found" };
     }
 
-    const productData = {
-      id: productDoc.id,
-      ...productDoc.data(),
-    };
-
-    return { success: true, product: productData };
-  } catch (error) {
+    setPublicCacheHeaders(event, 3600);
+    return { success: true, product: result };
+  } catch (error: any) {
     console.error("Error fetching product:", error);
     return { success: false, error: error.message };
   }

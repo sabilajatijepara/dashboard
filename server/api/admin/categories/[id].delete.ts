@@ -2,6 +2,7 @@ import { createError } from "h3";
 import admin from "firebase-admin";
 import { requireAdmin } from "../../../utils/admin-auth";
 import { recordAdminAuditLog } from "../../../utils/audit-log";
+import { invalidateCategoryCache } from "../../../utils/firestore-cache";
 
 export default defineEventHandler(async (event) => {
   const adminUser = await requireAdmin(event);
@@ -12,6 +13,7 @@ export default defineEventHandler(async (event) => {
   const current = await docRef.get();
   if (!current.exists) throw createError({ statusCode: 404, statusMessage: "Kategori tidak ditemukan" });
   await docRef.delete();
+  await invalidateCategoryCache();
   await recordAdminAuditLog({
     action: "delete",
     resource: "category",

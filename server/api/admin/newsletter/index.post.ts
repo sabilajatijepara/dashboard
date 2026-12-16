@@ -2,6 +2,7 @@ import { readBody, createError } from "h3";
 import admin from "firebase-admin";
 import { requireAdmin } from "../../../utils/admin-auth";
 import { recordAdminAuditLog } from "../../../utils/audit-log";
+import { invalidateNewsletterCache } from "../../../utils/firestore-cache";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -30,6 +31,7 @@ export default defineEventHandler(async (event) => {
     createdAt: admin.firestore.FieldValue.serverTimestamp(),
   });
 
+  await invalidateNewsletterCache();
   await recordAdminAuditLog({
     action: "create",
     resource: "newsletter",

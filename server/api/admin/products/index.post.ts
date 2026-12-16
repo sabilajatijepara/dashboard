@@ -2,6 +2,7 @@ import { readBody, createError } from "h3";
 import admin from "firebase-admin";
 import { requireAdmin } from "../../../utils/admin-auth";
 import { recordAdminAuditLog } from "../../../utils/audit-log";
+import { findUniqueProductSlug, invalidateProductCache } from "../../../utils/firestore-cache";
 import {
   requireText,
   requirePrice,
@@ -27,25 +28,22 @@ export default defineEventHandler(async (event) => {
     : requirePrice(body.price);
 
   const db = admin.firestore();
-  const snapshot = await db.collection("products").get();
-  const usedIndonesianSlugs = new Set(snapshot.docs.map((doc) => doc.data().slug).filter(Boolean));
-  const usedEnglishSlugs = new Set(snapshot.docs.map((doc) => doc.data().slug_en).filter(Boolean));
+  const baseSlug = createSlug(name);
+  const baseSlugEn = createSlug(name_en);
+  if (!baseSlug || !baseSlugEn) {
+    throw createError({ statusCode: 400, statusMessage: "Slug tidak valid" });
+  }
 
-  const uniqueSlug = (value: string, used: Set<string>) => {
-    const base = createSlug(value);
-    if (!base) throw createError({ statusCode: 400, statusMessage: "Slug tidak valid" });
-    let slug = base;
-    let counter = 2;
-    while (used.has(slug)) slug = `${base}-${counter++}`;
-    used.add(slug);
-    return slug;
-  };
+  const [slug, slug_en] = await Promise.all([
+    findUniqueProductSlug(db, "slug", baseSlug),
+    findUniqueProductSlug(db, "slug_en", baseSlugEn),
+  ]);
 
   const data = {
     name,
     name_en,
-    slug: uniqueSlug(name, usedIndonesianSlugs),
-    slug_en: uniqueSlug(name_en, usedEnglishSlugs),
+    slug,
+    slug_en,
     price,
     description,
     desc_en,
@@ -56,6 +54,7 @@ export default defineEventHandler(async (event) => {
   };
 
   const docRef = await db.collection("products").add(data);
+  await invalidateProductCache();
   await recordAdminAuditLog({
     action: "create",
     resource: "product",

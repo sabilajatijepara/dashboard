@@ -1,34 +1,39 @@
 import admin from "firebase-admin";
 import { requireAdmin } from "../../../utils/admin-auth";
+import { cachedFirestore } from "../../../utils/firestore-cache";
 
 export default defineEventHandler(async (event) => {
   await requireAdmin(event);
 
   const db = admin.firestore();
-  const [productsSnap, categoriesSnap, slidersSnap, newsletterSnap] = await Promise.all([
-    db.collection("products").count().get(),
-    db.collection("categories").count().get(),
-    db.collection("sliders").count().get(),
-    db.collection("newsletters").get(),
-  ]);
+  const stats = await cachedFirestore("stats", 300, async () => {
+    const [productsSnap, categoriesSnap, slidersSnap, newsletterTotalSnap, newsletterInactiveSnap] =
+      await Promise.all([
+        db.collection("products").count().get(),
+        db.collection("categories").count().get(),
+        db.collection("sliders").count().get(),
+        db.collection("newsletters").count().get(),
+        db
+          .collection("newsletters")
+          .where("status", "in", ["unsubscribed", "inactive"])
+          .count()
+          .get(),
+      ]);
 
-  let newsletterActive = 0;
-  for (const doc of newsletterSnap.docs) {
-    const data = doc.data() || {};
-    const status = String(data.status || (data.active === false ? "unsubscribed" : "subscribed")).toLowerCase();
-    if (status !== "unsubscribed" && status !== "inactive") {
-      newsletterActive += 1;
-    }
-  }
+    const newsletters = newsletterTotalSnap.data().count;
+    const inactiveCount = newsletterInactiveSnap.data().count;
 
-  return {
-    success: true,
-    stats: {
+    return {
       products: productsSnap.data().count,
       categories: categoriesSnap.data().count,
       sliders: slidersSnap.data().count,
-      newsletters: newsletterSnap.size,
-      newsletterActive,
-    },
+      newsletters,
+      newsletterActive: Math.max(0, newsletters - inactiveCount),
+    };
+  });
+
+  return {
+    success: true,
+    stats,
   };
 });

@@ -3,6 +3,7 @@ import admin from "firebase-admin";
 import { requireAdmin } from "../../../utils/admin-auth";
 import { cleanupCloudinaryImages } from "../../../utils/cloudinary-cleanup";
 import { recordAdminAuditLog } from "../../../utils/audit-log";
+import { invalidateSliderCache } from "../../../utils/firestore-cache";
 
 export default defineEventHandler(async (event) => {
   const adminUser = await requireAdmin(event);
@@ -15,6 +16,7 @@ export default defineEventHandler(async (event) => {
 
   const data = current.data() || {};
   await docRef.delete();
+  await invalidateSliderCache();
   const cloudinary = await cleanupCloudinaryImages([data.imageURL]);
   await recordAdminAuditLog({
     action: "delete",
