@@ -7,8 +7,10 @@ const getDb = useFirebaseDb();
 const { request } = useAdminApi();
 const categories = ref([]);
 const newCategory = ref("");
+const newCategoryEn = ref("");
 const editingCategoryId = ref(null);
 const editedCategory = ref("");
+const editedCategoryEn = ref("");
 const loading = ref(true);
 const loadError = ref(false);
 const snackbar = ref({ visible: false, message: "" });
@@ -38,8 +40,12 @@ const fetchCategories = async () => {
 const handleAddCategory = async () => {
   if (!newCategory.value.trim()) return;
   try {
-    await request("/api/admin/categories", { method: "POST", body: { name: newCategory.value } });
+    await request("/api/admin/categories", {
+      method: "POST",
+      body: { name: newCategory.value, name_en: newCategoryEn.value.trim() || undefined },
+    });
     newCategory.value = "";
+    newCategoryEn.value = "";
     await fetchCategories();
     showSnackbar("Kategori berhasil ditambahkan.");
   } catch {
@@ -65,16 +71,18 @@ const handleDeleteCategory = async () => {
 const handleEditCategory = (category) => {
   editingCategoryId.value = category.id;
   editedCategory.value = category.name;
+  editedCategoryEn.value = category.name_en || "";
 };
 const handleSaveCategory = async () => {
   if (!editedCategory.value.trim()) return;
   try {
     await request(`/api/admin/categories/${editingCategoryId.value}`, {
       method: "PATCH",
-      body: { name: editedCategory.value },
+      body: { name: editedCategory.value, name_en: editedCategoryEn.value.trim() },
     });
     editingCategoryId.value = null;
     editedCategory.value = "";
+    editedCategoryEn.value = "";
     await fetchCategories();
     showSnackbar("Kategori berhasil diperbarui.");
   } catch {
@@ -95,10 +103,14 @@ onMounted(fetchCategories);
           <div><h1 class="md-page-title">Kategori</h1><p class="md-page-subtitle">{{ categories.length }} kategori</p></div>
         </header>
 
-        <form class="md-card md-card-filled md-category-form" style="padding:20px;" @submit.prevent="handleAddCategory">
-          <div class="md-text-field" style="flex:1;">
-            <label for="category-name">Nama kategori</label>
+        <form class="md-card md-card-filled md-category-form" style="padding:20px;flex-wrap:wrap;gap:12px;" @submit.prevent="handleAddCategory">
+          <div class="md-text-field" style="flex:1;min-width:180px;">
+            <label for="category-name">Nama kategori (ID)</label>
             <input id="category-name" v-model="newCategory" type="text" placeholder="Contoh: Meja" required />
+          </div>
+          <div class="md-text-field" style="flex:1;min-width:180px;">
+            <label for="category-name-en">Nama kategori (EN)</label>
+            <input id="category-name-en" v-model="newCategoryEn" type="text" placeholder="Contoh: Tables (opsional)" />
           </div>
           <button type="submit" class="md-filled-button"><Icon name="tabler:plus" size="20" /> Tambah</button>
         </form>
@@ -128,7 +140,10 @@ onMounted(fetchCategories);
             <li v-for="category in categories" :key="category.id" class="md-list-item">
               <template v-if="editingCategoryId === category.id">
                 <div style="width:48px;height:48px;border-radius:16px;background:var(--md-primary-container);display:grid;place-items:center;"><Icon name="tabler:category" size="22" /></div>
-                <input v-model="editedCategory" type="text" aria-label="Nama kategori" style="height:48px;border:1px solid var(--md-outline);border-radius:12px;padding:0 12px;" />
+                <div style="flex:1;display:flex;flex-wrap:wrap;gap:8px;">
+                  <input v-model="editedCategory" type="text" aria-label="Nama kategori (ID)" placeholder="Nama (ID)" style="flex:1;min-width:140px;height:48px;border:1px solid var(--md-outline);border-radius:12px;padding:0 12px;" />
+                  <input v-model="editedCategoryEn" type="text" aria-label="Nama kategori (EN)" placeholder="Nama (EN, opsional)" style="flex:1;min-width:140px;height:48px;border:1px solid var(--md-outline);border-radius:12px;padding:0 12px;" />
+                </div>
                 <div style="display:flex;">
                   <button type="button" class="md-icon-button" aria-label="Simpan" @click="handleSaveCategory"><Icon name="tabler:check" size="22" /></button>
                   <button type="button" class="md-icon-button" aria-label="Batal" @click="editingCategoryId = null"><Icon name="tabler:x" size="22" /></button>
@@ -137,9 +152,13 @@ onMounted(fetchCategories);
               <template v-else>
                 <div style="width:44px;height:44px;border-radius:12px;background:var(--md-primary-container);color:var(--md-on-primary-container);display:grid;place-items:center;"><Icon name="tabler:category" size="20" /></div>
                 <div class="md-list-item-copy">
-                  <div class="md-list-item-title">{{ category.name }}</div>
-                  <div class="mt-1">
-                    <span class="md-chip" style="height:24px;font-size:11px;padding:0 10px;">/{{ category.slug }}</span>
+                  <div class="md-list-item-title">
+                    {{ category.name }}
+                    <span v-if="category.name_en" style="opacity:0.65;font-weight:500;"> / {{ category.name_en }}</span>
+                  </div>
+                  <div class="mt-1 flex flex-wrap gap-1.5">
+                    <span class="md-chip" style="height:24px;font-size:11px;padding:0 10px;">ID: /{{ category.slug }}</span>
+                    <span v-if="category.slug_en" class="md-chip" style="height:24px;font-size:11px;padding:0 10px;">EN: /{{ category.slug_en }}</span>
                   </div>
                 </div>
                 <div>

@@ -19,7 +19,10 @@
             :checked="selected.includes(category.name)"
             @change="toggleCategory(category.name)"
           />
-          {{ category.name }}
+          <span>
+            {{ category.name }}
+            <span v-if="category.name_en" style="opacity:0.65;font-size:12px;"> / {{ category.name_en }}</span>
+          </span>
         </label>
       </div>
       <p v-else style="margin:0;font-size:13px;color:var(--md-on-surface-variant);">
@@ -65,6 +68,8 @@ export interface CategoryItem {
   id: string
   name: string
   slug?: string
+  name_en?: string
+  slug_en?: string
 }
 
 const props = withDefaults(defineProps<{
