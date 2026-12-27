@@ -4,6 +4,7 @@ import { useRouter } from "#app";
 import { collection, getDocs } from "firebase/firestore";
 import axios from "axios";
 import NavBarDash from "../../../components/NavBarDash";
+import { formatRupiahInput, applyRupiahMask } from "../../../utils/currency";
 
 const getDb = useFirebaseDb();
 const { request } = useAdminApi();
@@ -155,7 +156,17 @@ const generateUniqueSlug_en = async (name_en, currentId = null) => {
   return uniqueSlug;
 };
 
+const handleCategoryCreated = (category) => {
+  if (!categories.value.some((item) => item.id === category.id)) {
+    categories.value.push(category);
+  }
+};
+
 // Submit data produk
+const handlePriceInput = (event) => {
+  price.value = applyRupiahMask(event);
+};
+
 const handleSubmit = async () => {
   if (uploadResult.value.length === 0) {
     alert("Please upload images before submitting.");
@@ -168,7 +179,7 @@ const handleSubmit = async () => {
       body: {
       name: name.value,
       name_en: name_en.value,
-      price: parseFloat(price.value),
+      price: Number(price.value),
       description: description.value,
       desc_en: desc_en.value,
       categories: selectedCategories.value,
@@ -207,16 +218,14 @@ onMounted(() => {
           <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%, 280px),1fr));gap:16px;">
             <div class="md-text-field"><label for="name">Nama produk</label><input id="name" v-model="name" required /><span class="md-field-error" v-if="name">Slug: {{ generateSlug(name) }}</span></div>
             <div class="md-text-field"><label for="name_en">Nama produk (Inggris)</label><input id="name_en" v-model="name_en" required /><span class="md-field-error" v-if="name_en">Slug: {{ generateSlug(name_en) }}</span></div>
-            <div class="md-text-field"><label for="price">Harga</label><input id="price" v-model="price" type="number" min="0" required /></div>
+            <div class="md-text-field"><label for="price">Harga (IDR)</label><input id="price" :value="formatRupiahInput(price)" type="text" inputmode="numeric" autocomplete="off" placeholder="cth: 600.000" required @input="handlePriceInput" /></div>
           </div>
-          <fieldset style="border:0;padding:0;margin:0;"><legend style="font-size:13px;font-weight:800;color:var(--md-on-surface-variant);margin-bottom:8px;">Kategori</legend>
-            <div v-if="isLoading" style="display:flex;gap:8px;align-items:center;"><span class="md-loading" /> Memuat kategori</div>
-            <div v-else style="display:flex;flex-wrap:wrap;gap:8px;">
-              <label v-for="category in categories" :key="category.id" style="min-height:48px;display:flex;align-items:center;gap:10px;border:1px solid var(--md-outline);border-radius:24px;padding:0 16px;cursor:pointer;">
-                <input type="checkbox" :value="category.name" v-model="selectedCategories" /> {{ category.name }}
-              </label>
-            </div>
-          </fieldset>
+          <CategoryPicker
+            v-model="selectedCategories"
+            :categories="categories"
+            :loading="isLoading"
+            @category-created="handleCategoryCreated"
+          />
           <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%, 280px),1fr));gap:16px;">
             <div class="md-text-field"><label for="description">Deskripsi</label><textarea id="description" v-model="description" required /></div>
             <div class="md-text-field"><label for="desc_en">Deskripsi (Inggris)</label><textarea id="desc_en" v-model="desc_en" required /></div>

@@ -60,11 +60,13 @@
             <label :for="`var-price-${index}`">Harga varian (IDR)</label>
             <input
               :id="`var-price-${index}`"
-              :value="variant.price"
-              type="number"
-              min="0"
+              :value="formatRupiahInput(variant.price)"
+              type="text"
+              inputmode="numeric"
+              autocomplete="off"
+              placeholder="cth: 600.000"
               required
-              @input="updateField(index, 'price', Number(($event.target as HTMLInputElement).value))"
+              @input="handleVariantPriceInput(index, $event)"
             />
           </div>
 
@@ -111,6 +113,7 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
+import { formatRupiahInput, applyRupiahMask } from '../utils/currency'
 
 export interface VariantFormItem {
   _key?: string
@@ -160,5 +163,10 @@ function removeVariant(index: number) {
 function updateField<K extends keyof VariantFormItem>(index: number, key: K, value: VariantFormItem[K]) {
   const next = variants.value.map((item, i) => (i === index ? { ...item, [key]: value } : item))
   emit('update:modelValue', next)
+}
+
+function handleVariantPriceInput(index: number, event: Event) {
+  const parsed = applyRupiahMask(event)
+  updateField(index, 'price', parsed === '' ? 0 : parsed)
 }
 </script>
